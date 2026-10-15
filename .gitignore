@@ -1,0 +1,5 @@
+__pycache__/
+.compose_tmp/
+# 抖音登录本地状态(绝不进仓库, 双保险)
+*.session.json
+config/douyin.json
