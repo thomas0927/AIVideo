@@ -71,7 +71,9 @@ def compose_image(args):
           f"zoompan=z='1+0.08*on/{frames}':x='iw/2-(iw/zoom/2)':"
           f"y='ih/2-(ih/zoom/2)':d={frames}:s=1080x1920:fps=30,"
           f"ass='{ass_escape(args.subs)}'[v];"
-          f"[1:a]volume={P.VOICE_GAIN},alimiter=limit=0.95,apad,atrim=0:{total:.2f}[va0];"
+          f"[1:a]highpass=f={P.VOICE_HIGHPASS},"
+          f"equalizer=f={P.VOICE_PRESENCE['freq']}:width_type=o:width={P.VOICE_PRESENCE['width']}:g={P.VOICE_PRESENCE['gain']},"
+          f"volume={P.VOICE_GAIN},alimiter=limit=0.95,apad,atrim=0:{total:.2f}[va0];"
           f"[va0]asplit=2[va][sc]")
     if args.music:
         if not os.path.exists(args.music):
@@ -81,7 +83,7 @@ def compose_image(args):
         d = P.DUCK
         fc += (f";[2:a]atrim=0:{total:.2f},afade=t=in:st=0:d=1.5,"
                f"afade=t=out:st={max(total - 2.5, 0):.2f}:d=2.5,"
-               f"volume={P.BGM_VOLUME}[bg0];"
+               f"lowpass=f={P.BGM_LOWPASS},volume={P.BGM_VOLUME}[bg0];"
                f"[bg0][sc]sidechaincompress=threshold={d['threshold']}:ratio={d['ratio']}:"
                f"attack={d['attack']}:release={d['release']}[bg];"
                f"[va][bg]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]")
