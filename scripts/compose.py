@@ -71,18 +71,22 @@ def compose_image(args):
           f"zoompan=z='1+0.08*on/{frames}':x='iw/2-(iw/zoom/2)':"
           f"y='ih/2-(ih/zoom/2)':d={frames}:s=1080x1920:fps=30,"
           f"ass='{ass_escape(args.subs)}'[v];"
-          f"[1:a]volume={P.VOICE_GAIN},alimiter=limit=0.95,apad,atrim=0:{total:.2f}[va]")
+          f"[1:a]volume={P.VOICE_GAIN},alimiter=limit=0.95,apad,atrim=0:{total:.2f}[va0];"
+          f"[va0]asplit=2[va][sc]")
     if args.music:
         if not os.path.exists(args.music):
             print(f"ERROR: music not found: {args.music}", file=sys.stderr)
             sys.exit(1)
         inputs += ["-stream_loop", "-1", "-i", args.music]
+        d = P.DUCK
         fc += (f";[2:a]atrim=0:{total:.2f},afade=t=in:st=0:d=1.5,"
                f"afade=t=out:st={max(total - 2.5, 0):.2f}:d=2.5,"
-               f"volume={P.BGM_VOLUME}[bg];"
+               f"volume={P.BGM_VOLUME}[bg0];"
+               f"[bg0][sc]sidechaincompress=threshold={d['threshold']}:ratio={d['ratio']}:"
+               f"attack={d['attack']}:release={d['release']}[bg];"
                f"[va][bg]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]")
     else:
-        fc += ";[va]anull[a]"
+        fc += ";[va]anull[a];[sc]anullsink"
     run(["ffmpeg", "-y", "-v", "error", *inputs,
          "-filter_complex", fc, "-map", "[v]", "-map", "[a]",
          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",

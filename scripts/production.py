@@ -21,9 +21,12 @@ TAIL = 1.5           # seconds of subtitle-free visual hold at the end
 TOTAL_MIN, TOTAL_MAX = 25.0, 40.0   # finished-video duration band (seconds)
 AUDIO_MIN, AUDIO_MAX = TOTAL_MIN - TAIL, TOTAL_MAX - TAIL
 
-VOICE_GAIN = 2.0     # narration boost (+6 dB) over raw TTS (2026-11-12 G2 feedback: voice must sit clearly above the BGM)
-BGM_VOLUME = 0.55    # BGM level under the voice; unchanged by the G2 voice fix
+VOICE_GAIN = 2.8     # narration boost (~+9 dB) over raw TTS (2026-11-12 G2: voice must sit clearly above the BGM)
+BGM_VOLUME = 0.55    # BGM level in gaps/tail; unchanged — under speech it is ducked, not lowered globally
 # amix must run with normalize=0, otherwise it silently halves both tracks.
+# Masking is spectral, not just loudness: the pad's harmonics sit in the speech
+# band and the pad is continuous, so the BGM is sidechain-ducked under speech.
+DUCK = {"threshold": 0.02, "ratio": 8, "attack": 20, "release": 400}
 
 FONT = "Noto Serif CJK SC"
 MAIN_FS = 74         # English main subtitle
