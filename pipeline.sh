@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
-# AIVideo pipeline: job.json -> subtitles -> compose (IG + Douyin) ->
-# verify -> captions. STOPS BEFORE PUBLISHING: IG publish needs a per-post
-# user approval (egress approval card), Douyin needs the browser upload step.
+# AIVideo pipeline v2 (2026-11-12 refactor, REFACTOR_PLAN T7):
+#   schema-2 job.json -> caps validate -> synth voice (vdc5723, English,
+#   per-sentence, emotion-shaped) -> bilingual subtitles (measured
+#   timings) -> compose (still watercolor + zoompan + BGM + 1.5s tail)
+#   -> verify (25-40s band) -> covers (IG + Douyin).
+#
+# ONE finished cut, shared by Instagram and Douyin (G1 lock). Publishing
+# is NOT part of this script: it stops here for user approval (G2).
 #
 # Usage: pipeline.sh JOB_JSON WORK_DIR
-#   JOB_JSON  agent-written job (see agent_brief.md / README.md)
-#   WORK_DIR  scratch + outputs for this run (subs-*.ass, final-*.mp4,
-#             cover.jpg, caption-*.txt)
+#   JOB_JSON  schema-2 job (see REFACTOR_PLAN.md section 2)
+#   WORK_DIR  outputs: final.mp4, subs.ass, timings.json,
+#             caption-ig.txt, caption-dy.txt, cover-ig.jpg, cover-dy.jpg
 #
 # Env:
 #   AV_WORKSPACE  media root for relative paths in job.json
-#                 (default ~/workspace/goals/goal-3/content-studio)
+#                 (default: the job file's own directory — v2 jobs are
+#                 self-contained run directories)
 set -euo pipefail
 
 if [ $# -lt 2 ]; then
@@ -19,7 +25,9 @@ if [ $# -lt 2 ]; then
 fi
 JOB="$1"; WORK="$2"
 AV_ROOT="$(cd "$(dirname "$0")" && pwd)"
-AV_WORKSPACE="${AV_WORKSPACE:-$HOME/workspace/goals/goal-3/content-studio}"
+JOB_DIR="$(cd "$(dirname "$JOB")" && pwd)"
+AV_WORKSPACE="${AV_WORKSPACE:-$JOB_DIR}"
+export AV_WORKSPACE
 
 command -v ffmpeg >/dev/null || { echo "ERROR: ffmpeg not in PATH" >&2; exit 1; }
 command -v ffprobe >/dev/null || { echo "ERROR: ffprobe not in PATH" >&2; exit 1; }
@@ -27,41 +35,45 @@ command -v ffprobe >/dev/null || { echo "ERROR: ffprobe not in PATH" >&2; exit 1
 
 mkdir -p "$WORK"
 eval "$(python3 "$AV_ROOT/scripts/job_paths.py" --job "$JOB")"
-[ -n "${MEDIA_ANIM:-}" ] || { echo "ERROR: media.anim missing in job" >&2; exit 1; }
-[ -n "${MEDIA_VO_EN:-}" ] || { echo "ERROR: media.vo_en missing in job" >&2; exit 1; }
-[ -n "${MEDIA_VO_ZH:-}" ] || { echo "ERROR: media.vo_zh missing in job" >&2; exit 1; }
-
-HOOK_ARG=()
-if [ -n "${MEDIA_HOOK3S:-}" ] && [ -f "${MEDIA_HOOK3S:-}" ]; then
-  HOOK_ARG=(--hook "$MEDIA_HOOK3S" --hook-secs 3)
-else
-  echo "WARN: hook3s missing -> animation-only fallback (no digital-human hook)" >&2
+if [ "${SCHEMA:-}" != "2" ]; then
+  echo "ERROR: pipeline v2 requires a schema-2 job (got schema ${SCHEMA:-none})." >&2
+  echo "Legacy schema-1 jobs are not run by this pipeline; see REFACTOR_PLAN.md." >&2
+  exit 1
 fi
+[ -n "${MEDIA_IMAGE:-}" ] && [ -f "$MEDIA_IMAGE" ] || { echo "ERROR: media.image missing or not found: ${MEDIA_IMAGE:-}" >&2; exit 1; }
+MUSIC="${MEDIA_MUSIC:-}"
+if [ -z "$MUSIC" ]; then
+  MUSIC="$AV_ROOT/assets/music/gentle-pad-01.wav"
+  echo "NOTE: job names no music; using library default $MUSIC"
+fi
+[ -f "$MUSIC" ] || { echo "ERROR: music file not found: $MUSIC" >&2; exit 1; }
 
-echo "==> [1/4] subtitles"
-python3 "$AV_ROOT/scripts/make_ass.py" --job "$JOB" --out-dir "$WORK"
-
-echo "==> [2/4] compose IG version"
-python3 "$AV_ROOT/scripts/compose.py" "${HOOK_ARG[@]}" \
-  --anim "$MEDIA_ANIM" --audio "$MEDIA_VO_EN" \
-  --subs "$WORK/subs-ig.ass" --out "$WORK/final-ig.mp4" \
-  --cover-out "$WORK/cover.jpg" --work "$WORK/tmp-ig"
-
-echo "==> [3/4] compose Douyin version"
-python3 "$AV_ROOT/scripts/compose.py" "${HOOK_ARG[@]}" \
-  --anim "$MEDIA_ANIM" --audio "$MEDIA_VO_ZH" \
-  --subs "$WORK/subs-dy.ass" --out "$WORK/final-dy.mp4" \
-  --work "$WORK/tmp-dy"
-
-echo "==> [4/4] verify + captions"
-DUR_EN="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$MEDIA_VO_EN")"
-DUR_ZH="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$MEDIA_VO_ZH")"
-python3 "$AV_ROOT/scripts/verify.py" --mp4 "$WORK/final-ig.mp4" \
-  --ass "$WORK/subs-ig.ass" --expected-duration "$DUR_EN"
-python3 "$AV_ROOT/scripts/verify.py" --mp4 "$WORK/final-dy.mp4" \
-  --ass "$WORK/subs-dy.ass" --expected-duration "$DUR_ZH"
+echo "==> [1/5] validate job + write captions"
 python3 "$AV_ROOT/scripts/caps.py" --job "$JOB" --out-dir "$WORK"
+
+echo "==> [2/5] synthesize narration (vdc5723, English, per-sentence)"
+python3 "$AV_ROOT/scripts/synth_voice.py" --job "$JOB" --out-dir "$WORK"
+VO="$MEDIA_VO_EN"
+[ -f "$VO" ] || { echo "ERROR: narration not produced at $VO" >&2; exit 1; }
+
+echo "==> [3/5] bilingual subtitles from measured timings"
+python3 "$AV_ROOT/scripts/make_ass.py" --job "$JOB" \
+  --timings "$WORK/timings.json" --out-dir "$WORK"
+
+echo "==> [4/5] compose (image + zoompan + BGM + 1.5s tail)"
+python3 "$AV_ROOT/scripts/compose.py" --image "$MEDIA_IMAGE" \
+  --audio "$VO" --music "$MUSIC" --tail 1.5 \
+  --subs "$WORK/subs.ass" --out "$WORK/final.mp4" --work "$WORK/tmp-compose"
+
+echo "==> [5/5] verify + covers"
+VO_DUR="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$VO")"
+EXPECTED="$(python3 -c "print(f'{$VO_DUR + 1.5:.2f}')")"
+python3 "$AV_ROOT/scripts/verify.py" --mp4 "$WORK/final.mp4" \
+  --ass "$WORK/subs.ass" --expected-duration "$EXPECTED" \
+  --band-min 25 --band-max 40 --image "$MEDIA_IMAGE"
+python3 "$AV_ROOT/scripts/make_cover.py" --job "$JOB" --lang en --out "$WORK/cover-ig.jpg"
+python3 "$AV_ROOT/scripts/make_cover.py" --job "$JOB" --lang zh --out "$WORK/cover-dy.jpg"
 
 echo "DONE. Outputs in $WORK:"
 ls -la "$WORK" | grep -v '^d' | grep -v tmp || true
-echo "Next (agent-side, needs approval): publish_ig.py, then Douyin browser upload."
+echo "STOP: not published. Awaiting user G2 review / per-post approval."

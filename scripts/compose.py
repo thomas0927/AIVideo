@@ -51,12 +51,61 @@ def ass_escape(path):
     return os.path.abspath(path).replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
 
 
+def compose_image(args):
+    """v2 mode (T2): still watercolor image + slow zoompan push-in,
+    narration + self-generated BGM pad mixed underneath, subtitle burn,
+    and a subtitle-free tail hold. Total duration = audio + tail.
+    Filter chain is the G1-approved pilot chain (render_v2.py)."""
+    for p in (args.image, args.audio, args.subs):
+        if not os.path.exists(p):
+            print(f"ERROR: input not found: {p}", file=sys.stderr)
+            sys.exit(1)
+    audio_dur = ffprobe_duration(args.audio)
+    total = audio_dur + args.tail
+    frames = int(total * 30)
+    inputs = ["-i", args.image, "-i", args.audio]
+    fc = (f"[0:v]scale=2160:3840:force_original_aspect_ratio=increase,"
+          f"crop=2160:3840,"
+          f"zoompan=z='1+0.08*on/{frames}':x='iw/2-(iw/zoom/2)':"
+          f"y='ih/2-(ih/zoom/2)':d={frames}:s=1080x1920:fps=30,"
+          f"ass='{ass_escape(args.subs)}'[v];"
+          f"[1:a]apad,atrim=0:{total:.2f}[va]")
+    if args.music:
+        if not os.path.exists(args.music):
+            print(f"ERROR: music not found: {args.music}", file=sys.stderr)
+            sys.exit(1)
+        inputs += ["-stream_loop", "-1", "-i", args.music]
+        fc += (f";[2:a]atrim=0:{total:.2f},afade=t=in:st=0:d=1.5,"
+               f"afade=t=out:st={max(total - 2.5, 0):.2f}:d=2.5,"
+               f"volume=0.55[bg];"
+               f"[va][bg]amix=inputs=2:duration=first:dropout_transition=0[a]")
+    else:
+        fc += ";[va]anull[a]"
+    run(["ffmpeg", "-y", "-v", "error", *inputs,
+         "-filter_complex", fc, "-map", "[v]", "-map", "[a]",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+         "-t", f"{total:.2f}", args.out],
+        "compose image + voice + music")
+    if args.cover_out:
+        run(["ffmpeg", "-y", "-v", "error", "-ss", "3", "-i", args.out,
+             "-frames:v", "1", "-q:v", "2", args.cover_out],
+            "extract cover frame")
+    print(f"OK: {args.out} ({total:.2f}s = audio {audio_dur:.2f}s + tail {args.tail:.1f}s)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--hook", default="",
                     help="hook3s.mp4 (digital-human hook); empty = fallback, animation only")
     ap.add_argument("--hook-secs", type=float, default=3.0)
-    ap.add_argument("--anim", required=True)
+    ap.add_argument("--anim", default="",
+                    help="legacy mode: animation video (ignored when --image is given)")
+    ap.add_argument("--image", default="",
+                    help="v2 mode: still watercolor image (zoompan + music + tail)")
+    ap.add_argument("--music", default="",
+                    help="v2 mode: BGM file mixed under the narration")
+    ap.add_argument("--tail", type=float, default=0.0,
+                    help="v2 mode: seconds of subtitle-free tail hold (default 0)")
     ap.add_argument("--audio", required=True, help="TTS mp3 for this version")
     ap.add_argument("--subs", required=True, help=".ass for this version")
     ap.add_argument("--out", required=True, help="final mp4 output")
@@ -68,6 +117,13 @@ def main():
 
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         print("ERROR: ffmpeg/ffprobe not found in PATH", file=sys.stderr)
+        sys.exit(1)
+    if args.image:
+        compose_image(args)
+        return
+    if not args.anim:
+        print("ERROR: either --anim (legacy) or --image (v2) is required",
+              file=sys.stderr)
         sys.exit(1)
     for p in (args.anim, args.audio, args.subs):
         if not os.path.exists(p):

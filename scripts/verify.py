@@ -28,6 +28,13 @@ def main():
     ap.add_argument("--ass", required=True)
     ap.add_argument("--expected-duration", type=float, required=True,
                     help="seconds; actual must be within ±1s")
+    ap.add_argument("--band-min", type=float, default=0.0,
+                    help="v2: finished video must be at least this long (25s)")
+    ap.add_argument("--band-max", type=float, default=0.0,
+                    help="v2: finished video must be at most this long (40s)")
+    ap.add_argument("--image", default="",
+                    help="v2: source still image; must exist and be "
+                         "croppable to 9:16 (w/h ratio 0.40-0.80)")
     args = ap.parse_args()
 
     if not os.path.exists(args.mp4):
@@ -80,6 +87,28 @@ def main():
 
     ass_ok = os.path.exists(args.ass) and os.path.getsize(args.ass) > 0
     check("subtitle .ass exists and non-empty", ass_ok, args.ass)
+
+    if args.band_max > 0:
+        check(f"duration inside band {args.band_min:.0f}-{args.band_max:.0f}s",
+              args.band_min <= dur <= args.band_max, f"{dur:.2f}s")
+
+    if args.image:
+        img_ok = os.path.exists(args.image)
+        detail = args.image
+        if img_ok:
+            r = subprocess.run(
+                ["ffprobe", "-v", "error", "-select_streams", "v:0",
+                 "-show_entries", "stream=width,height", "-of", "json",
+                 args.image], capture_output=True, text=True)
+            try:
+                st = json.loads(r.stdout)["streams"][0]
+                ratio = st["width"] / st["height"]
+                img_ok = 0.40 <= ratio <= 0.80
+                detail = f'{st["width"]}x{st["height"]} (w/h {ratio:.2f})'
+            except Exception:
+                img_ok = False
+                detail = "ffprobe could not read image dimensions"
+        check("source image exists and is 9:16-croppable", img_ok, detail)
 
     sys.exit(1 if failures else 0)
 

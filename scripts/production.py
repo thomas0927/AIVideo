@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Shared production constants + text helpers for the v2 (2026-11-12) line.
+
+LOCKED at gate G1 by the user on 2026-11-12 — do not retune casually:
+  - one voice for everything: avocado_v2:vdc_5723, English narration only,
+    a single cut shared by Instagram + Douyin (no Chinese-narrated version)
+  - bilingual burned subtitles: English main (serif 74), Chinese sub (46),
+    timed to the MEASURED per-sentence TTS durations (never estimates)
+  - per-sentence synthesis with emotion-shaped speeds + 0.4s pauses;
+    auto-adjust so the finished video lands in 25-40s incl. a 1.5s
+    silent tail with no subtitles
+  - self-generated BGM pad under the voice (assets/music/)
+"""
+import re
+
+VOICE_ID = "avocado_v2:vdc_5723"
+TTS_BIN = "/opt/hatch/bin/tts"
+FPS = 30
+PAUSE = 0.4          # seconds of silence between sentences
+TAIL = 1.5           # seconds of subtitle-free visual hold at the end
+TOTAL_MIN, TOTAL_MAX = 25.0, 40.0   # finished-video duration band (seconds)
+AUDIO_MIN, AUDIO_MAX = TOTAL_MIN - TAIL, TOTAL_MAX - TAIL
+
+FONT = "Noto Serif CJK SC"
+MAIN_FS = 74         # English main subtitle
+SUB_FS = 46          # Chinese sub subtitle
+MAIN_MARGINV = 235   # subtitle block top offset (upper whitespace area)
+MAIN_COLOR = "&H003A342C"
+SUB_COLOR = "&H006A6058"
+
+# Emotion tone -> (base speed, per-beat relative pattern).
+# Pattern is resampled linearly when the beat count differs from 5.
+TONES = {
+    "gentle":  {"base": 86, "pattern": [1.00, 0.93, 1.05, 0.97, 0.95]},  # 关怀: steady, dip on the heavy line, soft close
+    "taste":   {"base": 88, "pattern": [1.00, 0.95, 1.03, 1.00, 0.97]},  # 品味: light, relaxed
+    "inspire": {"base": 88, "pattern": [0.97, 0.93, 1.02, 1.07, 1.10]},  # 激励: rising energy
+    "quiet":   {"base": 78, "pattern": [1.00, 0.95, 0.97, 0.94, 0.92]},  # 安静/哲理: slowest, settling
+}
+
+# Constitution emotion_type (five registers) -> tone key.
+EMOTION_TO_TONE = {
+    "关怀与祝福": "gentle",
+    "生活品味": "taste",
+    "激励与勇气": "inspire",
+    "人生哲理": "quiet",
+    "感悟与遗憾": "quiet",
+}
+
+CATEGORIES = ["珍惜生活", "爱与关系", "勇气与成长", "内心与智慧",
+              "品味与健康", "工作与人生", "自然与世界"]
+
+
+def speeds_for(tone, n_beats):
+    """Per-beat TTS speeds for a tone, pattern resampled to n_beats."""
+    spec = TONES[tone]
+    pat = spec["pattern"]
+    if n_beats == len(pat):
+        rel = pat
+    elif n_beats == 1:
+        rel = [pat[len(pat) // 2]]
+    else:
+        rel = []
+        for i in range(n_beats):
+            x = i * (len(pat) - 1) / (n_beats - 1)
+            lo = int(x)
+            hi = min(lo + 1, len(pat) - 1)
+            rel.append(pat[lo] + (pat[hi] - pat[lo]) * (x - lo))
+    return [max(40, min(150, round(spec["base"] * r))) for r in rel]
+
+
+def wrap_zh(s, n=14):
+    """Wrap a Chinese sentence at clause punctuation, <=n chars per line.
+    Returns (text with \\N breaks, line count)."""
+    clauses = re.findall(r"[^，。、；：！？]+[，。、；：！？]?", s)
+    lines, cur = [], ""
+    for c in clauses:
+        while len(c) > n:
+            if cur:
+                lines.append(cur)
+                cur = ""
+            lines.append(c[:n])
+            c = c[n:]
+        if len(cur) + len(c) <= n:
+            cur += c
+        else:
+            lines.append(cur)
+            cur = c
+    if cur:
+        lines.append(cur)
+    return r"\N".join(lines), max(1, len(lines))
+
+
+def wrap_en(s, n=38):
+    """Wrap an English sentence at spaces, ~<=n chars per line.
+    Returns (text with \\N breaks, line count)."""
+    if len(s) <= n:
+        return s, 1
+    cut = s.rfind(" ", 0, n + 8)
+    if cut <= 10:
+        return s, 1
+    rest, cnt = wrap_en(s[cut + 1:], n)
+    return s[:cut] + r"\N" + rest, cnt + 1
+
+
+def ass_time(s):
+    return f"{int(s // 3600)}:{int((s % 3600) // 60):02d}:{s % 60:05.2f}"
+
+
+def norm_text(s):
+    """Normalize for subtitle self-check comparisons."""
+    return re.sub(r"[\s，。、；：！？,.!?;:'\"“”‘’—-]+", "", s or "")
