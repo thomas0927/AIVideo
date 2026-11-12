@@ -18,6 +18,8 @@ import shutil
 import subprocess
 import sys
 
+import production as P
+
 
 def run(cmd, desc):
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -69,7 +71,7 @@ def compose_image(args):
           f"zoompan=z='1+0.08*on/{frames}':x='iw/2-(iw/zoom/2)':"
           f"y='ih/2-(ih/zoom/2)':d={frames}:s=1080x1920:fps=30,"
           f"ass='{ass_escape(args.subs)}'[v];"
-          f"[1:a]apad,atrim=0:{total:.2f}[va]")
+          f"[1:a]volume={P.VOICE_GAIN},alimiter=limit=0.95,apad,atrim=0:{total:.2f}[va]")
     if args.music:
         if not os.path.exists(args.music):
             print(f"ERROR: music not found: {args.music}", file=sys.stderr)
@@ -77,8 +79,8 @@ def compose_image(args):
         inputs += ["-stream_loop", "-1", "-i", args.music]
         fc += (f";[2:a]atrim=0:{total:.2f},afade=t=in:st=0:d=1.5,"
                f"afade=t=out:st={max(total - 2.5, 0):.2f}:d=2.5,"
-               f"volume=0.55[bg];"
-               f"[va][bg]amix=inputs=2:duration=first:dropout_transition=0[a]")
+               f"volume={P.BGM_VOLUME}[bg];"
+               f"[va][bg]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]")
     else:
         fc += ";[va]anull[a]"
     run(["ffmpeg", "-y", "-v", "error", *inputs,

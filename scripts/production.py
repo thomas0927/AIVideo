@@ -21,6 +21,10 @@ TAIL = 1.5           # seconds of subtitle-free visual hold at the end
 TOTAL_MIN, TOTAL_MAX = 25.0, 40.0   # finished-video duration band (seconds)
 AUDIO_MIN, AUDIO_MAX = TOTAL_MIN - TAIL, TOTAL_MAX - TAIL
 
+VOICE_GAIN = 2.0     # narration boost (+6 dB) over raw TTS (2026-11-12 G2 feedback: voice must sit clearly above the BGM)
+BGM_VOLUME = 0.55    # BGM level under the voice; unchanged by the G2 voice fix
+# amix must run with normalize=0, otherwise it silently halves both tracks.
+
 FONT = "Noto Serif CJK SC"
 MAIN_FS = 74         # English main subtitle
 SUB_FS = 46          # Chinese sub subtitle
