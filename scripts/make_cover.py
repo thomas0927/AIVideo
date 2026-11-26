@@ -2,9 +2,9 @@
 """Build a platform cover (1080x1920) for the v2 line (T6).
 
 Replaces the old darkened + gold-text Douyin cover (make_dy_cover.py,
-kept for legacy jobs): the watercolor base stays BRIGHT, the core line
-sits in the upper whitespace in the same dark serif as the subtitles,
-and a small brand line sits underneath.
+kept for legacy jobs): the watercolor base stays BRIGHT, and the title
+block (core line + brand line) sits centered in the upper half of the
+frame in the same dark serif as the subtitles (user 2026-11-14).
 
   --lang zh  core_line_zh + 每天一点美好，每天一点成长
   --lang en  core_line_en + A LITTLE BETTER, EVERY DAY.
@@ -16,6 +16,9 @@ import argparse
 import json
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import production as P
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -49,7 +52,7 @@ def wrap_zh(s, n=8):
             cur = ""
     if cur:
         lines.append(cur)
-    return lines
+    return P.kinsoku_fix(lines)
 
 
 def wrap_en(s, n=20):
@@ -112,13 +115,18 @@ def main():
     draw = ImageDraw.Draw(img)
     font, fs = fit_font(lines, start, 940, FONT_BOLD)
     line_h = int(fs * 1.35)
-    y = 240
+    brand_font = ImageFont.truetype(FONT_REG, 36)
+    # Title block (core lines + brand) centered within the UPPER HALF
+    # of the frame — user 2026-11-14: full-frame centering dropped the
+    # brand line onto the busy subject area (unreadable); the upper half
+    # is where the generated watercolors keep their pale whitespace.
+    block_h = line_h * len(lines) + 36 + int(36 * 1.3)
+    y = max(0, (H // 2 - block_h) // 2)
     for line in lines:
         bb = font.getbbox(line)
         tw = bb[2] - bb[0]
         draw.text(((W - tw) / 2 - bb[0], y), line, font=font, fill=INK)
         y += line_h
-    brand_font = ImageFont.truetype(FONT_REG, 36)
     bb = brand_font.getbbox(brand)
     bw = bb[2] - bb[0]
     draw.text(((W - bw) / 2 - bb[0], y + 36), brand, font=brand_font, fill=BRAND)

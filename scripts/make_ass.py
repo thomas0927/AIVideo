@@ -42,16 +42,63 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 
 
+# Karaoke follow-read highlighting (user-approved 2026-11-26, live from
+# 2026-11-27): the English main line is emitted as one Dialogue event per
+# word-step. Words already read render in the normal dark tone, the word
+# being read is warm amber and enlarged, upcoming words are light warm
+# gray. Word timings are allocated inside each beat's MEASURED duration
+# proportional to word length (narration is slow and even; this tracks
+# well). The Chinese sub line stays one static event per beat.
+KARAOKE_READ = r"{\c&H2C343A&}"
+KARAOKE_CUR = r"{\c&H0953B4&\fs88}"
+KARAOKE_TODO = r"{\c&HA79C92&}"
+KARAOKE_RESET = r"{\c&H2C343A&\fs74}"
+
+
+def karaoke_events(beat_en, t0, d):
+    """One Main event per word-step for a single beat starting at t0."""
+    wrapped, _ = P.wrap_en(beat_en, 38)
+    lines = [ln.split(" ") for ln in wrapped.split(r"\N")]
+    flat = [w for ln in lines for w in ln]
+    weights = [len(w) + 1 for w in flat]
+    total = sum(weights)
+    starts, acc = [], 0.0
+    for wgt in weights:
+        starts.append(t0 + d * acc / total)
+        acc += wgt
+    ends = starts[1:] + [t0 + d]
+    out = []
+    for k in range(len(flat)):
+        idx = 0
+        rendered = []
+        for ln in lines:
+            parts = []
+            for w in ln:
+                if idx < k:
+                    parts.append(KARAOKE_READ + w + KARAOKE_RESET)
+                elif idx == k:
+                    parts.append(KARAOKE_CUR + w + KARAOKE_RESET)
+                else:
+                    parts.append(KARAOKE_TODO + w + KARAOKE_RESET)
+                idx += 1
+            rendered.append(" ".join(parts))
+        text = r"\N".join(rendered)
+        # NOTE the ",," before Text: empty Effect field — see module docstring.
+        out.append(f"Dialogue: 0,{P.ass_time(starts[k])},{P.ass_time(ends[k])},"
+                   f"Main,,0,0,{P.MAIN_MARGINV},,{text}")
+    return out
+
+
 def build_events(beats, durations, pause):
     events, expected = [], []   # expected: (beat_idx, 'main'|'sub', normalized text)
     t = 0.0
     for i, (beat, d) in enumerate(zip(beats, durations)):
-        main, main_lines = P.wrap_en(beat["en"], 38)
+        _, main_lines = P.wrap_en(beat["en"], 38)
         sub, _ = P.wrap_zh(beat["zh"], 14)
         sub_mv = P.MAIN_MARGINV + main_lines * (P.MAIN_FS + 16) + 18
         start, end = P.ass_time(t), P.ass_time(t + d)
+        events.extend(karaoke_events(beat["en"], t, d))
         # NOTE the ",," before Text: empty Effect field — see module docstring.
-        events.append(f"Dialogue: 0,{start},{end},Main,,0,0,{P.MAIN_MARGINV},,{main}")
         events.append(f"Dialogue: 0,{start},{end},Sub,,0,0,{sub_mv},,{sub}")
         expected.append((i, "main", P.norm_text(beat["en"])))
         expected.append((i, "sub", P.norm_text(beat["zh"])))
@@ -76,13 +123,27 @@ def self_check(ass_text, expected):
         dialogues.append((style, P.norm_text(text)))
     mains = [t for s, t in dialogues if s == "Main"]
     subs = [t for s, t in dialogues if s == "Sub"]
+    # Karaoke: each beat yields many Main events, and EVERY one of them must
+    # strip (tags removed) to that beat's full text — a truncated event
+    # (the missing-Effect bug) fails this equality. Compress consecutive
+    # duplicates and require the beat sequence to match exactly.
+    beat_mains = []
+    for t in mains:
+        if not beat_mains or beat_mains[-1] != t:
+            beat_mains.append(t)
     for idx, kind, want in expected:
-        got_list = mains if kind == "main" else subs
-        if idx >= len(got_list) or got_list[idx] != want:
-            got = got_list[idx] if idx < len(got_list) else "<missing>"
-            raise ValueError(
-                f"subtitle self-check FAILED on beat {idx} ({kind}):\n"
-                f"  expected: {want}\n  parsed:   {got}")
+        if kind == "sub":
+            if idx >= len(subs) or subs[idx] != want:
+                got = subs[idx] if idx < len(subs) else "<missing>"
+                raise ValueError(
+                    f"subtitle self-check FAILED on beat {idx} (sub):\n"
+                    f"  expected: {want}\n  parsed:   {got}")
+        else:
+            if idx >= len(beat_mains) or beat_mains[idx] != want:
+                got = beat_mains[idx] if idx < len(beat_mains) else "<missing>"
+                raise ValueError(
+                    f"subtitle self-check FAILED on beat {idx} (main):\n"
+                    f"  expected: {want}\n  parsed:   {got}")
     return len(mains), len(subs)
 
 

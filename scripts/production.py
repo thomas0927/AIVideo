@@ -2,7 +2,7 @@
 """Shared production constants + text helpers for the v2 (2026-11-12) line.
 
 LOCKED at gate G1 by the user on 2026-11-12 — do not retune casually:
-  - one voice for everything: avocado_v2:vdc_5723, English narration only,
+  - one voice for everything: avocado_v2:qvd_03965, English narration only,
     a single cut shared by Instagram + Douyin (no Chinese-narrated version)
   - bilingual burned subtitles: English main (serif 74), Chinese sub (46),
     timed to the MEASURED per-sentence TTS durations (never estimates)
@@ -13,7 +13,7 @@ LOCKED at gate G1 by the user on 2026-11-12 — do not retune casually:
 """
 import re
 
-VOICE_ID = "avocado_v2:vdc_5723"
+VOICE_ID = "avocado_v2:qvd_03965"
 TTS_BIN = "/opt/hatch/bin/tts"
 FPS = 30
 PAUSE = 0.4          # seconds of silence between sentences
@@ -42,12 +42,16 @@ MAIN_COLOR = "&H003A342C"
 SUB_COLOR = "&H006A6058"
 
 # Emotion tone -> (base speed, per-beat relative pattern).
+# Bases recalibrated 2026-11-26 for qvd_03965 (user pick, Tony Robbins
+# direction): it reads the 68-word standard sample at speed 95 in 27.9s,
+# matching the previous voice at ~88, so bases = old bases +7/+8 to hold
+# the same delivered pace. Voice itself is a locked parameter (G1).
 # Pattern is resampled linearly when the beat count differs from 5.
 TONES = {
-    "gentle":  {"base": 86, "pattern": [1.00, 0.93, 1.05, 0.97, 0.95]},  # 关怀: steady, dip on the heavy line, soft close
-    "taste":   {"base": 88, "pattern": [1.00, 0.95, 1.03, 1.00, 0.97]},  # 品味: light, relaxed
-    "inspire": {"base": 88, "pattern": [0.97, 0.93, 1.02, 1.07, 1.10]},  # 激励: rising energy
-    "quiet":   {"base": 78, "pattern": [1.00, 0.95, 0.97, 0.94, 0.92]},  # 安静/哲理: slowest, settling
+    "gentle":  {"base": 94, "pattern": [1.00, 0.93, 1.05, 0.97, 0.95]},  # 关怀: steady, dip on the heavy line, soft close
+    "taste":   {"base": 96, "pattern": [1.00, 0.95, 1.03, 1.00, 0.97]},  # 品味: light, relaxed
+    "inspire": {"base": 97, "pattern": [0.97, 0.93, 1.02, 1.07, 1.10]},  # 激励: rising energy
+    "quiet":   {"base": 86, "pattern": [1.00, 0.95, 0.97, 0.94, 0.92]},  # 安静/哲理: slowest, settling
 }
 
 # Constitution emotion_type (five registers) -> tone key.
@@ -81,6 +85,30 @@ def speeds_for(tone, n_beats):
     return [max(40, min(150, round(spec["base"] * r))) for r in rel]
 
 
+NO_LINE_START = "，。、；：！？）】〕〉》」』％·"
+NO_LINE_END = "（【〔〈《「『"
+
+
+def kinsoku_fix(lines):
+    """Enforce CJK line-break rules (禁则) on already-wrapped lines:
+    a line never starts with closing punctuation, never ends with
+    opening punctuation, and never consists of punctuation alone.
+    (2026-11-14: the old hard split stranded a lone '。' on its own
+    line in the rainy-Saturday sub — user flagged it, hence this pass.)"""
+    out = []
+    for line in lines:
+        while line and line[0] in NO_LINE_START and out:
+            out[-1] += line[0]
+            line = line[1:]
+        if line:
+            out.append(line)
+    for i in range(len(out) - 1):
+        while out[i] and out[i][-1] in NO_LINE_END:
+            out[i + 1] = out[i][-1] + out[i + 1]
+            out[i] = out[i][:-1]
+    return [l for l in out if l]
+
+
 def wrap_zh(s, n=14):
     """Wrap a Chinese sentence at clause punctuation, <=n chars per line.
     Returns (text with \\N breaks, line count)."""
@@ -91,8 +119,13 @@ def wrap_zh(s, n=14):
             if cur:
                 lines.append(cur)
                 cur = ""
-            lines.append(c[:n])
-            c = c[n:]
+            cut = n
+            # Never strand closing punctuation at the start of the
+            # remainder — let the line overflow to keep it attached.
+            while cut < len(c) and c[cut] in NO_LINE_START:
+                cut += 1
+            lines.append(c[:cut])
+            c = c[cut:]
         if len(cur) + len(c) <= n:
             cur += c
         else:
@@ -100,6 +133,7 @@ def wrap_zh(s, n=14):
             cur = c
     if cur:
         lines.append(cur)
+    lines = kinsoku_fix(lines)
     return r"\N".join(lines), max(1, len(lines))
 
 

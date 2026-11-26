@@ -31,7 +31,7 @@
 
 ## 参数纪律（红线）
 
-- 音色锁定 `avocado_v2:vdc_5723`（production.py 的 `VOICE_ID`），中英双平台只此一把，由 `synth_voice.py` 显式传参，**不许换音色、不许逐日调参**。
+- 音色锁定 `avocado_v2:qvd_03965`（production.py 的 `VOICE_ID`），中英双平台只此一把，由 `synth_voice.py` 显式传参，**不许换音色、不许逐日调参**。
 - 语速由情绪档决定（production.py 的 `TONES`／`EMOTION_TO_TONE`：关怀 gentle、品味 taste、激励 inspire、哲理与遗憾 quiet），逐句变速＋句间 0.4 秒停顿；成片须落在 25–40 秒（含 1.5 秒无字尾停留）。**时长不合靠改文稿字数解决，绝不靠改语速参数。**
 - 字幕：英主（衬线 74）＋中副（46），位于画面上方留白区，按每句实测配音时长对齐——**不许手算时间轴、不许用估计秒数**。
 - 音乐：只用 `assets/music/` 曲库（自生成或明确授权，有 README 记录来源）；job 不指定时 pipeline 用曲库默认曲。不得从流媒体扒取音频。

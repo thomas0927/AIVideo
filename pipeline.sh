@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # AIVideo pipeline v2 (2026-11-12 refactor, REFACTOR_PLAN T7):
-#   schema-2 job.json -> caps validate -> synth voice (vdc5723, English,
+#   schema-2 job.json -> caps validate -> synth voice (qvd03965, English,
 #   per-sentence, emotion-shaped) -> bilingual subtitles (measured
 #   timings) -> compose (still watercolor + zoompan + BGM + 1.5s tail)
 #   -> verify (25-40s band) -> covers (IG + Douyin).
@@ -51,7 +51,7 @@ fi
 echo "==> [1/5] validate job + write captions"
 python3 "$AV_ROOT/scripts/caps.py" --job "$JOB" --out-dir "$WORK"
 
-echo "==> [2/5] synthesize narration (vdc5723, English, per-sentence)"
+echo "==> [2/5] synthesize narration (qvd03965, English, per-sentence)"
 python3 "$AV_ROOT/scripts/synth_voice.py" --job "$JOB" --out-dir "$WORK"
 VO="$MEDIA_VO_EN"
 [ -f "$VO" ] || { echo "ERROR: narration not produced at $VO" >&2; exit 1; }
