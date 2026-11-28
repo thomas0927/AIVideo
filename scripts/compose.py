@@ -12,6 +12,7 @@ Pipeline (from content-studio cron, concat POC-verified 2026-10-12):
 Fails loudly: any ffmpeg error prints the stderr tail and exits 1.
 """
 import argparse
+import json
 import math
 import os
 import shutil
@@ -101,6 +102,98 @@ def compose_image(args):
     print(f"OK: {args.out} ({total:.2f}s = audio {audio_dur:.2f}s + tail {args.tail:.1f}s)")
 
 
+def compose_story(args):
+    """Story mode (2026-11-28, user-approved): one animated scene clip
+    per beat, crossfaded so each transition completes exactly on the
+    next beat's start; narration on the production voice chain; warm
+    cinematic music mix (stereo width + light reverb on the music
+    only, sidechain duck) and a -14 LUFS loudnorm master. Total
+    duration = measured audio + tail."""
+    clips = [c.strip() for c in args.clips.split(",") if c.strip()]
+    for p in clips + [args.audio, args.subs, args.timings]:
+        if not os.path.exists(p):
+            print(f"ERROR: input not found: {p}", file=sys.stderr)
+            sys.exit(1)
+    with open(args.timings, encoding="utf-8") as f:
+        timings = json.load(f)
+    durs = timings["durations"]
+    raw_pauses = timings.get("pauses")
+    if isinstance(raw_pauses, list) and len(raw_pauses) == len(durs) - 1:
+        gaps = [float(g) for g in raw_pauses]
+    else:
+        gaps = [float(timings.get("pause", P.PAUSE))] * (len(durs) - 1)
+    n = len(durs)
+    if len(clips) != n:
+        print(f"ERROR: story mode needs one clip per beat "
+              f"({len(clips)} clips vs {n} beats)", file=sys.stderr)
+        sys.exit(1)
+    total = sum(durs) + sum(gaps) + args.tail
+    x = P.SCENE_XFADE
+    # Segment i covers beat i + the pause after it (last: + tail);
+    # every segment after the first is fed x extra seconds so each
+    # xfade finishes exactly on the next beat's start.
+    seg = []
+    for i, d in enumerate(durs):
+        s = d + (gaps[i] if i < n - 1 else args.tail)
+        if i > 0:
+            s += x
+        seg.append(s)
+    offsets, acc = [], 0.0
+    for k in range(n - 1):
+        acc += seg[k]
+        offsets.append(acc - (k + 1) * x)
+
+    inputs = []
+    for c in clips:
+        inputs += ["-stream_loop", "-1", "-i", c]
+    inputs += ["-i", args.audio]
+    fc = []
+    for i in range(n):
+        fc.append(f"[{i}:v]{FIT_916},fps=30,trim=0:{seg[i]:.3f},"
+                  f"setpts=PTS-STARTPTS[c{i}]")
+    prev = "c0"
+    for k in range(n - 1):
+        out = f"x{k + 1}"
+        fc.append(f"[{prev}][c{k + 1}]xfade=transition=fade:"
+                  f"duration={x}:offset={offsets[k]:.3f}[{out}]")
+        prev = out
+    fc.append(f"[{prev}]ass='{ass_escape(args.subs)}'[v]")
+    va_idx, bg_idx = n, n + 1
+    fc.append(f"[{va_idx}:a]highpass=f={P.VOICE_HIGHPASS},"
+              f"equalizer=f={P.VOICE_PRESENCE['freq']}:width_type=o:"
+              f"width={P.VOICE_PRESENCE['width']}:g={P.VOICE_PRESENCE['gain']},"
+              f"volume={P.VOICE_GAIN},alimiter=limit=0.95,apad,"
+              f"atrim=0:{total:.2f}[va0]")
+    fc.append("[va0]asplit=2[va][sc]")
+    if args.music:
+        if not os.path.exists(args.music):
+            print(f"ERROR: music not found: {args.music}", file=sys.stderr)
+            sys.exit(1)
+        inputs += ["-stream_loop", "-1", "-i", args.music]
+        d = P.DUCK
+        fc.append(f"[{bg_idx}:a]atrim=0:{total:.2f},"
+                  f"afade=t=in:st=0:d=1.5,"
+                  f"afade=t=out:st={max(total - 2.5, 0):.2f}:d=2.5,"
+                  f"lowpass=f={P.BGM_LOWPASS},"
+                  f"aformat=channel_layouts=stereo,"
+                  f"extrastereo=m={P.BGM_STEREO_WIDTH},"
+                  f"aecho={P.BGM_REVERB},volume={P.BGM_VOLUME}[bg0]")
+        fc.append(f"[bg0][sc]sidechaincompress=threshold={d['threshold']}:"
+                  f"ratio={d['ratio']}:attack={d['attack']}:"
+                  f"release={d['release']}[bg]")
+        fc.append(f"[va][bg]amix=inputs=2:duration=first:"
+                  f"dropout_transition=0:normalize=0,"
+                  f"loudnorm={P.MASTER_LOUDNORM}[a]")
+    else:
+        fc.append(f"[va]loudnorm={P.MASTER_LOUDNORM}[a];[sc]anullsink")
+    run(["ffmpeg", "-y", "-v", "error", *inputs,
+         "-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+         "-t", f"{total:.2f}", args.out],
+        "compose story (scenes + voice + cinematic music)")
+    print(f"OK: {args.out} ({total:.2f}s story mode, {n} scenes)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--hook", default="",
@@ -110,6 +203,10 @@ def main():
                     help="legacy mode: animation video (ignored when --image is given)")
     ap.add_argument("--image", default="",
                     help="v2 mode: still watercolor image (zoompan + music + tail)")
+    ap.add_argument("--clips", default="",
+                    help="story mode: comma-separated animated scene clips, one per beat")
+    ap.add_argument("--timings", default="",
+                    help="story mode: timings.json from synth_voice (beat alignment)")
     ap.add_argument("--music", default="",
                     help="v2 mode: BGM file mixed under the narration")
     ap.add_argument("--tail", type=float, default=0.0,
@@ -126,6 +223,9 @@ def main():
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         print("ERROR: ffmpeg/ffprobe not found in PATH", file=sys.stderr)
         sys.exit(1)
+    if args.clips:
+        compose_story(args)
+        return
     if args.image:
         compose_image(args)
         return

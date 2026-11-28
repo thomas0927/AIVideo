@@ -66,6 +66,12 @@ def main():
         media["image"] = (job.get("visual") or {}).get("image", "")
     print(f"SCHEMA={schema}")
     print(f"SLUG={shlex.quote(str(job.get('slug', 'video')))}")
+    if schema == 2:
+        # Story mode (2026-11-28): media.scenes is a LIST of animated
+        # scene clips, one per beat; export comma-joined resolved paths.
+        scenes = media.get("scenes") or []
+        joined = ",".join(resolve(s) for s in scenes if str(s).strip())
+        print(f"MEDIA_SCENES={shlex.quote(joined)}")
     for env, (key, optional) in keys.items():
         raw = (media.get(key) or "").strip()
         val = resolve(raw) if raw else ""

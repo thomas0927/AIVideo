@@ -73,6 +73,20 @@ def main():
     job_dir = os.path.dirname(os.path.abspath(args.job))
     vo_rel = (job.get("media") or {}).get("vo_en") or f"{job.get('slug', 'video')}-vo-en.mp3"
     vo_path = resolve(vo_rel, job_dir)
+
+    # Rhythm (2026-11-28, user): the aha lands after a breath — the gap
+    # before the beat carrying core_line_en is AHA_PAUSE (1.0s) instead
+    # of the standard 0.4s inter-beat pause.
+    core_en = P.norm_text(job.get("core_line_en", ""))
+    aha_idx = -1
+    if core_en:
+        for i, beat in enumerate(beats):
+            if i > 0 and core_en in P.norm_text(beat.get("en", "")):
+                aha_idx = i
+                break
+    gaps = [P.PAUSE] * max(0, len(beats) - 1)
+    if aha_idx > 0:
+        gaps[aha_idx - 1] = P.AHA_PAUSE
     # Absolute paths: ffmpeg's concat demuxer resolves list entries
     # relative to the list file, so relative segment paths break.
     out_dir = os.path.abspath(args.out_dir)
@@ -88,7 +102,7 @@ def main():
             seg = os.path.join(seg_dir, f"seg-{attempt}-{i}.mp3")
             synth(beat["en"], speeds[i], seg)
             durations.append(dur(seg))
-        total_audio = sum(durations) + P.PAUSE * (len(beats) - 1)
+        total_audio = sum(durations) + sum(gaps)
         print(f"attempt {attempt}: tone={tone} speeds={speeds} "
               f"audio={total_audio:.1f}s (band {P.AUDIO_MIN:.1f}-{P.AUDIO_MAX:.1f})")
         if total_audio > P.AUDIO_MAX:
@@ -104,16 +118,20 @@ def main():
               f"do not retune the voice.", file=sys.stderr)
         sys.exit(1)
 
-    # Concatenate the winning attempt's segments with 0.4s silences.
-    sil = os.path.join(seg_dir, "silence.mp3")
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
-                    "-i", "anullsrc=r=44100:cl=stereo", "-t", str(P.PAUSE), sil],
-                   check=True)
+    # Concatenate the winning attempt's segments with per-gap silences
+    # (0.4s standard; 1.0s before the aha beat).
+    sil_files = {}
+    for g in sorted(set(gaps)):
+        sil = os.path.join(seg_dir, f"silence-{g}.mp3")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                        "-i", "anullsrc=r=44100:cl=stereo", "-t", str(g), sil],
+                       check=True)
+        sil_files[g] = sil
     parts = []
     for i in range(len(beats)):
         parts.append(os.path.join(seg_dir, f"seg-{attempt}-{i}.mp3"))
         if i < len(beats) - 1:
-            parts.append(sil)
+            parts.append(sil_files[gaps[i]])
     lst = os.path.join(seg_dir, "concat.list")
     with open(lst, "w") as f:
         for p in parts:
@@ -123,7 +141,7 @@ def main():
                    check=True)
 
     timings = {"voice": P.VOICE_ID, "tone": tone, "speeds": speeds,
-               "durations": durations, "pause": P.PAUSE,
+               "durations": durations, "pause": P.PAUSE, "pauses": gaps,
                "total_audio": total_audio}
     with open(os.path.join(out_dir, "timings.json"), "w", encoding="utf-8") as f:
         json.dump(timings, f, ensure_ascii=False, indent=2)

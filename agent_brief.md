@@ -18,8 +18,8 @@
 ## 你做的事（需要判断力的部分）
 
 1. **选题**：按宪法优先级——节日节气 ＞ 当日天气 ＞ 星期节律 ＞ 场景轮换；查 `~/workspace/goals/goal-3/hidden_files/performance_log.md` 新模式一节，避免与最近 30 条在场景、核心认知、结尾上雷同，栏目不连续重复。
-2. **写 job.json**（schema v2，字段见下节）：中文正文 60–120 字；英文是**同题再创作，不是直译**，30–90 词；`beats` 中英按语义逐句对齐（拼接后必须逐字还原双脚本，caps 会校验）；`core_line_zh/en` 必须原样出现在各自正文内；`action` 与 `action_waiver` 恰好填一个；`dedication` 与 `dedication_en` 都必填（这条礼物送给谁）；`emotion_type` 五档之一（关怀与祝福／生活品味／激励与勇气／人生哲理／感悟与遗憾），决定配音语气。
-3. **生成水彩底图**：`media.generate_image`，9:16 竖构图、水彩手绘、留白、柔和自然光、**无文字**。图与 job 放在 `work/YYYY-MM-DD/` 自包含目录，路径写进 `media.image`。
+2. **写 job.json**（schema v2，字段见下节）：中文正文 60–120 字；英文是**同题再创作，不是直译**，30–90 词；`beats` 中英按语义逐句对齐（拼接后必须逐字还原双脚本，caps 会校验）；`core_line_zh/en` 必须原样出现在各自正文内；`action` 与 `action_waiver` 恰好填一个；`dedication` 与 `dedication_en` 都必填（这条礼物送给谁）；`emotion_type` 五档之一（关怀与祝福／生活品味／激励与勇气／人生哲理／感悟与遗憾），决定配音语气。**文案要有故事性**（2026-11-28 故事模式）：一个具体的人、一件具体的小事、一句他/她说过的话，在五步里自然展开；岁月静好的心境从具体人事里来，不靠口号。**并叠加遗憾文学**：故事里埋一处小遗憾（错过、没说出口、回不去），在认知反转步翻成一句意外的 aha 真话；遗憾只做轻刺、不渲染悲伤，结尾必须回到温柔行动与祝福。
+3. **生成分幕水彩图并动图化**（故事模式）：每个 beat 一张图——`media.generate_image`，9:16 竖构图、水彩手绘、留白、柔和自然光、**无文字**，同一场景世界、风格连贯；再逐张用 `media.generate_video`（图＋轻柔动势提示：花摇／热气／光影／窗帘微动）生成动图。图与动图、job 放在 `work/YYYY-MM-DD/` 自包含目录：第 1 幕静图路径写进 `media.image`（兼封面底图），各幕动图按 beat 顺序写进 `media.scenes` 列表。动图全部生成失败时才回退单图模式（只写 media.image、不写 scenes），并在报告中说明。
 4. **跑 pipeline**：`./pipeline.sh work/YYYY-MM-DD/job.json work/YYYY-MM-DD/out/`。五步：caps 校验＋生成文案 → 逐句配音 → 双语字幕 → 合成 → verify＋双封面。任一步报错＝输入有问题，修 job 重跑，不许改脚本绕过。
 5. **质检门（发布前）**：verify 必须全 PASS（1080×1920、25–40 秒带、音轨非静音等），再抽帧目检字幕完整无溢出、画面不变形；最后过宪法五问自检（认知增量／场景匹配／图片情绪／声音像朋友／愿不愿意发给在乎的人）。任一不过：当天不发，报告说明，不带病发布。
 6. **发布**（同一份成片发两平台，细节以 cron 指令「发布」「发布纪律」两节为准）：
@@ -32,7 +32,7 @@
 ## 参数纪律（红线）
 
 - 音色锁定 `avocado_v2:qvd_03965`（production.py 的 `VOICE_ID`），中英双平台只此一把，由 `synth_voice.py` 显式传参，**不许换音色、不许逐日调参**。
-- 语速由情绪档决定（production.py 的 `TONES`／`EMOTION_TO_TONE`：关怀 gentle、品味 taste、激励 inspire、哲理与遗憾 quiet），逐句变速＋句间 0.4 秒停顿；成片须落在 25–40 秒（含 1.5 秒无字尾停留）。**时长不合靠改文稿字数解决，绝不靠改语速参数。**
+- 语速由情绪档决定（production.py 的 `TONES`／`EMOTION_TO_TONE`：关怀 gentle、品味 taste、激励 inspire、哲理与遗憾 quiet），逐句变速＋句间 0.4 秒停顿；**核心句（aha）所在句之前停顿 1.0 秒**（`AHA_PAUSE`，synth 按 `core_line_en` 自动定位，让反转句停一拍再落下）；成片须落在 25–40 秒（含 1.5 秒无字尾停留）。**时长不合靠改文稿字数解决，绝不靠改语速参数。**
 - 字幕：英主（衬线 74）＋中副（46），位于画面上方留白区，按每句实测配音时长对齐——**不许手算时间轴、不许用估计秒数**。
 - 音乐：只用 `assets/music/` 曲库（自生成或明确授权，有 README 记录来源）；job 不指定时 pipeline 用曲库默认曲。不得从流媒体扒取音频。
 - 不用数字人、不用动画开场钩子、不用营销式强钩子——新模式没有这些环节，job 里也不要填。
@@ -40,7 +40,7 @@
 
 ## job.json（schema v2）必填字段
 
-`schema: 2`、`date`、`slug`、`category`（七栏目之一）、`scene`、`emotion_type`（五档之一）、`insight`（核心认知，非空）、`action`／`action_waiver`（二选一）、`dedication`＋`dedication_en`、`script_zh`（60–120 字）、`script_en`（30–90 词）、`beats[{zh, en}]`（≥3 句，语义对齐）、`core_line_zh`、`core_line_en`、`visual{prompt, image}`、`voice{tone}`（可省略，由 emotion_type 映射）、`media{image, vo_en, music}`（music 可空）、`captions{ig_en, dy_desc≤40 字, dy_note≤80 字, tags_ig≤3, tags_dy≤5}`。校验细节以 `scripts/caps.py` 为准，报错信息即修改指引。
+`schema: 2`、`date`、`slug`、`category`（七栏目之一）、`scene`、`emotion_type`（五档之一）、`insight`（核心认知，非空）、`action`／`action_waiver`（二选一）、`dedication`＋`dedication_en`、`script_zh`（60–120 字）、`script_en`（30–90 词）、`beats[{zh, en}]`（≥3 句，语义对齐）、`core_line_zh`、`core_line_en`、`visual{prompt, image}`、`voice{tone}`（可省略，由 emotion_type 映射）、`media{image, vo_en, music, scenes}`（music 可空；scenes 为故事模式动图列表，按 beat 顺序，可省略＝单图回退）、`captions{ig_en, dy_desc≤40 字, dy_note≤80 字, tags_ig≤3, tags_dy≤5}`。校验细节以 `scripts/caps.py` 为准，报错信息即修改指引。
 
 ## 失败处置
 

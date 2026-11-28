@@ -33,6 +33,17 @@ DUCK = {"threshold": 0.015, "ratio": 12, "attack": 20, "release": 400}
 VOICE_HIGHPASS = 80
 VOICE_PRESENCE = {"freq": 2800, "gain": 5, "width": 1}   # equalizer, octaves
 BGM_LOWPASS = 1200
+AHA_PAUSE = 1.0      # silence before the core-line (aha) beat, so the
+                     # reversal lands after a breath (user, 2026-11-28)
+
+# Story mode (2026-11-28, user-approved after the osmanthus-tea demo):
+# per-beat animated scenes crossfaded on the beat timeline + cinematic
+# master. The music gets stereo width and a light space reverb (the
+# voice stays dry); the finished mix is loudness-mastered to -14 LUFS.
+SCENE_XFADE = 0.6              # seconds of crossfade between scene clips
+BGM_STEREO_WIDTH = 2.0         # extrastereo m applied to the mono pad
+BGM_REVERB = "0.8:0.55:55:0.15"  # aecho gains:delay ms:mix (music only)
+MASTER_LOUDNORM = "I=-14:TP=-1.5:LRA=11"
 
 FONT = "Noto Serif CJK SC"
 MAIN_FS = 74         # English main subtitle

@@ -2,8 +2,10 @@
 # AIVideo pipeline v2 (2026-11-12 refactor, REFACTOR_PLAN T7):
 #   schema-2 job.json -> caps validate -> synth voice (qvd03965, English,
 #   per-sentence, emotion-shaped) -> bilingual subtitles (measured
-#   timings) -> compose (still watercolor + zoompan + BGM + 1.5s tail)
-#   -> verify (25-40s band) -> covers (IG + Douyin).
+#   timings) -> compose -> verify (25-40s band) -> covers (IG + Douyin).
+#   Compose is story mode when the job's media.scenes lists one animated
+#   clip per beat (2026-11-28: crossfaded scenes + cinematic mix);
+#   otherwise the still-image zoompan mode remains as fallback.
 #
 # ONE finished cut, shared by Instagram and Douyin (G1 lock). Publishing
 # is NOT part of this script: it stops here for user approval (G2).
@@ -60,10 +62,19 @@ echo "==> [3/5] bilingual subtitles from measured timings"
 python3 "$AV_ROOT/scripts/make_ass.py" --job "$JOB" \
   --timings "$WORK/timings.json" --out-dir "$WORK"
 
-echo "==> [4/5] compose (image + zoompan + BGM + 1.5s tail)"
-python3 "$AV_ROOT/scripts/compose.py" --image "$MEDIA_IMAGE" \
-  --audio "$VO" --music "$MUSIC" --tail 1.5 \
-  --subs "$WORK/subs.ass" --out "$WORK/final.mp4" --work "$WORK/tmp-compose"
+echo "==> [4/5] compose"
+if [ -n "${MEDIA_SCENES:-}" ]; then
+  echo "    story mode: animated scenes + cinematic mix + 1.5s tail"
+  python3 "$AV_ROOT/scripts/compose.py" --clips "$MEDIA_SCENES" \
+    --timings "$WORK/timings.json" \
+    --audio "$VO" --music "$MUSIC" --tail 1.5 \
+    --subs "$WORK/subs.ass" --out "$WORK/final.mp4" --work "$WORK/tmp-compose"
+else
+  echo "    still-image mode: image + zoompan + BGM + 1.5s tail"
+  python3 "$AV_ROOT/scripts/compose.py" --image "$MEDIA_IMAGE" \
+    --audio "$VO" --music "$MUSIC" --tail 1.5 \
+    --subs "$WORK/subs.ass" --out "$WORK/final.mp4" --work "$WORK/tmp-compose"
+fi
 
 echo "==> [5/5] verify + covers"
 VO_DUR="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$VO")"
