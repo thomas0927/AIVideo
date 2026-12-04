@@ -2,10 +2,14 @@
 # AIVideo pipeline v2 (2026-11-12 refactor, REFACTOR_PLAN T7):
 #   schema-2 job.json -> caps validate -> synth voice (qvd03965, English,
 #   per-sentence, emotion-shaped) -> bilingual subtitles (measured
-#   timings) -> compose -> verify (25-40s band) -> covers (IG + Douyin).
+#   timings) -> compose -> verify (55-110s band) -> covers (IG + Douyin).
 #   Compose is story mode when the job's media.scenes lists one animated
 #   clip per beat (2026-11-28: crossfaded scenes + cinematic mix);
 #   otherwise the still-image zoompan mode remains as fallback.
+#   2026-12-03 《你习以为常的幸福》 mode: caps requires a fact pack next
+#   to the job; narration is synthesized sentence-by-sentence inside
+#   each beat; story-mode clips are time-stretched, never looped; the
+#   band is 55-110s (was 25-40s). See EDITORIAL_CONSTITUTION.md.
 #
 # ONE finished cut, shared by Instagram and Douyin (G1 lock). Publishing
 # is NOT part of this script: it stops here for user approval (G2).
@@ -81,7 +85,7 @@ VO_DUR="$(ffprobe -v error -show_entries format=duration -of default=noprint_wra
 EXPECTED="$(python3 -c "print(f'{$VO_DUR + 1.5:.2f}')")"
 python3 "$AV_ROOT/scripts/verify.py" --mp4 "$WORK/final.mp4" \
   --ass "$WORK/subs.ass" --expected-duration "$EXPECTED" \
-  --band-min 25 --band-max 40 --image "$MEDIA_IMAGE"
+  --band-min 55 --band-max 110 --image "$MEDIA_IMAGE"
 python3 "$AV_ROOT/scripts/make_cover.py" --job "$JOB" --lang en --out "$WORK/cover-ig.jpg"
 python3 "$AV_ROOT/scripts/make_cover.py" --job "$JOB" --lang zh --out "$WORK/cover-dy.jpg"
 

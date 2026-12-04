@@ -7,18 +7,39 @@ LOCKED at gate G1 by the user on 2026-11-12 — do not retune casually:
   - bilingual burned subtitles: English main (serif 74), Chinese sub (46),
     timed to the MEASURED per-sentence TTS durations (never estimates)
   - per-sentence synthesis with emotion-shaped speeds + 0.4s pauses;
-    auto-adjust so the finished video lands in 25-40s incl. a 1.5s
-    silent tail with no subtitles
+    auto-adjust so the finished video lands in the duration band incl.
+    a 1.5s silent tail with no subtitles
   - self-generated BGM pad under the voice (assets/music/)
+
+2026-12-03 — 《你习以为常的幸福》新模式 (user-approved after pilot
+work/pilot-2026-12-03-happiness v1 -> v2 review). The G1 locks above
+(voice identity, subtitle spec, single shared cut) are UNCHANGED; what
+changed, on user decision:
+  - duration band widened 25-40s -> 55-110s (fact-driven pieces carry a
+    quote, historical + current data and a life mapping; they do not
+    fit the old blessing-length band)
+  - narration is synthesized sentence-by-sentence INSIDE each beat
+    (SENTENCE_GAP of silence between sentences): a single TTS call for
+    a multi-sentence beat left 0.5-0.7s of dead air between sentences
+  - story-mode scene clips are time-stretched to their segment length
+    in compose.py instead of looping (a 10s clip looped over a ~20s
+    beat visibly repeated)
+  - music is a per-day theme track (scripts/make_theme_music.py,
+    tone-matched), no longer the same library pad every day
 """
 import re
 
 VOICE_ID = "avocado_v2:qvd_03965"
 TTS_BIN = "/opt/hatch/bin/tts"
 FPS = 30
-PAUSE = 0.4          # seconds of silence between sentences
+PAUSE = 0.4          # seconds of silence between beats
+SENTENCE_GAP = 0.22  # seconds of silence between sentences INSIDE a beat
+                     # (2026-12-03: per-sentence synthesis; a whole-beat
+                     # TTS call left 0.5-0.7s dead air between sentences)
 TAIL = 1.5           # seconds of subtitle-free visual hold at the end
-TOTAL_MIN, TOTAL_MAX = 25.0, 40.0   # finished-video duration band (seconds)
+TOTAL_MIN, TOTAL_MAX = 55.0, 110.0   # finished-video duration band (seconds)
+# (was 25.0-40.0 until 2026-12-03; widened by the user for the
+# 《你习以为常的幸福》 fact-driven mode — see docstring above)
 AUDIO_MIN, AUDIO_MAX = TOTAL_MIN - TAIL, TOTAL_MAX - TAIL
 
 VOICE_GAIN = 4.5     # narration boost (~+13 dB) over raw TTS (2026-11-12 G2: voice must clearly dominate)

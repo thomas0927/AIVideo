@@ -108,7 +108,14 @@ def compose_story(args):
     next beat's start; narration on the production voice chain; warm
     cinematic music mix (stereo width + light reverb on the music
     only, sidechain duck) and a -14 LUFS loudnorm master. Total
-    duration = measured audio + tail."""
+    duration = measured audio + tail.
+
+    2026-12-03: scene clips are NO longer looped to fill their
+    segment. A 10s clip looped over a ~20s beat visibly repeated
+    (pilot v1 defect). Instead each clip is time-stretched by
+    setpts (ratio = segment / clip duration) when the ratio is
+    >= 0.85, then trimmed to the segment; a clip already longer
+    than its segment (ratio < 0.85) is simply trimmed."""
     clips = [c.strip() for c in args.clips.split(",") if c.strip()]
     for p in clips + [args.audio, args.subs, args.timings]:
         if not os.path.exists(p):
@@ -149,7 +156,10 @@ def compose_story(args):
     inputs += ["-i", args.audio]
     fc = []
     for i in range(n):
-        fc.append(f"[{i}:v]{FIT_916},fps=30,trim=0:{seg[i]:.3f},"
+        clip_dur = ffprobe_duration(clips[i])
+        ratio = seg[i] / clip_dur if clip_dur > 0 else 1.0
+        stretch = f"setpts={ratio:.4f}*PTS," if ratio >= 0.85 else ""
+        fc.append(f"[{i}:v]{FIT_916},fps=30,{stretch}trim=0:{seg[i]:.3f},"
                   f"setpts=PTS-STARTPTS[c{i}]")
     prev = "c0"
     for k in range(n - 1):

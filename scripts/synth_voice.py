@@ -2,10 +2,20 @@
 """Synthesize the English narration for a schema-2 job (v2 line, T2/T7).
 
 Locked G1 behaviour (see scripts/production.py):
-  - voice avocado_v2:vdc_5723 only, English only (zh is subtitle-only)
-  - one TTS call per beat at an emotion-shaped speed, 0.4s pauses between
+  - voice P.VOICE_ID only, English only (zh is subtitle-only)
+  - one beat at an emotion-shaped speed, 0.4s pauses between beats
+    (1.0s before the aha beat)
   - measure every segment; if the total audio falls outside the band,
     rescale all speeds (x1.10 faster / x0.93 slower, max 3 attempts)
+
+2026-12-03 (《你习以为常的幸福》 mode): synthesis is per SENTENCE
+inside each beat. A single TTS call for a multi-sentence beat left
+0.5-0.7s of dead air between its sentences (pilot v1 defect); now each
+sentence is synthesized separately at the beat's speed, its head/tail
+silence is trimmed (gate -45 dB, 20 ms guard kept), and sentences are
+joined with P.SENTENCE_GAP (0.22s) of silence. Beat durations in
+timings.json are the assembled per-beat durations, so the timings
+schema is unchanged.
 
 Outputs:
   - the concatenated voice mp3 at the job's media.vo_en path
@@ -17,6 +27,8 @@ Outputs:
 import argparse
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 
@@ -47,6 +59,128 @@ def synth(text, speed, path):
 
 def resolve(path, job_dir):
     return path if os.path.isabs(path) else os.path.join(job_dir, path)
+
+
+# --- per-sentence synthesis inside a beat (2026-12-03) -----------------
+
+_ABBREV = ["Mr.", "Mrs.", "Ms.", "Dr.", "St.", "Prof.", "Jr.", "Sr.",
+           "vs.", "e.g.", "i.e.", "U.S.", "U.K.", "a.m.", "p.m.", "No."]
+_DOT_DEC = "\x00"   # placeholder for a decimal point (80.6)
+_DOT_ABB = "\x01"   # placeholder for an abbreviation period (Mr.)
+
+
+def split_sentences(text):
+    """Split a beat's English text into sentences. Decimal points
+    (80.6) and common abbreviations (Mr., e.g., U.S.) are protected so
+    they never trigger a false split. A segment still longer than 18
+    words is split further at an em dash or semicolon when present."""
+    t = " ".join((text or "").split())
+    if not t:
+        return []
+    t = re.sub(r"(\d)\.(\d)", r"\1" + _DOT_DEC + r"\2", t)
+    for ab in _ABBREV:
+        t = re.sub(re.escape(ab), ab.replace(".", _DOT_ABB), t,
+                   flags=re.IGNORECASE)
+    parts = re.split(r"(?<=[.!?])\s+|(?<=[.!?][\"”’])\s+", t)
+    out = []
+    for p in parts:
+        p = p.replace(_DOT_DEC, ".").replace(_DOT_ABB, ".").strip()
+        if p:
+            out.extend(_split_long(p))
+    return out
+
+
+def _split_long(seg):
+    if len(seg.split()) <= 18:
+        return [seg]
+    for sep, tail_mark in ((" — ", " —"), ("; ", ";")):
+        if sep in seg:
+            head, _, tail = seg.partition(sep)
+            return _split_long(head + tail_mark) + _split_long(tail.strip())
+    return [seg]
+
+
+def _silence_spans(path):
+    r = subprocess.run(["ffmpeg", "-v", "info", "-i", path, "-af",
+                        "silencedetect=noise=-45dB:d=0.02",
+                        "-f", "null", "-"],
+                       capture_output=True, text=True)
+    spans, start = [], None
+    for line in r.stderr.splitlines():
+        m = re.search(r"silence_start: ([\d.]+)", line)
+        if m:
+            start = float(m.group(1))
+        m = re.search(r"silence_end: ([\d.]+)", line)
+        if m and start is not None:
+            spans.append((start, float(m.group(1))))
+            start = None
+    return spans
+
+
+def trim_edges(src, dst):
+    """Trim head/tail silence below -45 dB, keeping a 20 ms guard of
+    silence at each edge (the pilot v2 recipe). Falls back to a plain
+    copy when nothing needs trimming."""
+    total = dur(src)
+    spans = _silence_spans(src)
+    start, end = 0.0, total
+    if spans and spans[0][0] <= 0.05:
+        start = max(0.0, spans[0][1] - 0.02)
+    if spans and spans[-1][1] >= total - 0.05:
+        end = min(total, spans[-1][0] + 0.02)
+    if end - start < 0.05 or (start == 0.0 and end == total):
+        shutil.copyfile(src, dst)
+        return
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src,
+                    "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}",
+                    "-c:a", "libmp3lame", "-q:a", "3", dst], check=True)
+
+
+def _silence_file(seconds, seg_dir, cache):
+    if seconds not in cache:
+        sil = os.path.join(seg_dir, f"silence-{seconds}.mp3")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                        "-i", "anullsrc=r=44100:cl=stereo",
+                        "-t", str(seconds), sil], check=True)
+        cache[seconds] = sil
+    return cache[seconds]
+
+
+def _concat(parts, out_path, seg_dir):
+    lst = os.path.join(seg_dir, f"concat-{os.path.basename(out_path)}.list")
+    with open(lst, "w") as f:
+        for p in parts:
+            f.write(f"file '{p}'\n")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat",
+                    "-safe", "0", "-i", lst, "-c:a", "libmp3lame",
+                    "-q:a", "3", out_path], check=True)
+
+
+def synth_beat(text, speed, beat_path, seg_dir, tag, sil_cache):
+    """Synthesize one beat sentence-by-sentence and assemble it with
+    SENTENCE_GAP silences. Returns the assembled beat duration."""
+    sents = split_sentences(text)
+    if not sents:
+        print(f"ERROR: beat {tag} produced no sentences", file=sys.stderr)
+        sys.exit(1)
+    trimmed = []
+    for j, s in enumerate(sents):
+        raw = os.path.join(seg_dir, f"{tag}-s{j}-raw.mp3")
+        clean = os.path.join(seg_dir, f"{tag}-s{j}.mp3")
+        synth(s, speed, raw)
+        trim_edges(raw, clean)
+        trimmed.append(clean)
+    if len(trimmed) == 1:
+        parts = trimmed
+    else:
+        gap = _silence_file(P.SENTENCE_GAP, seg_dir, sil_cache)
+        parts = []
+        for j, p in enumerate(trimmed):
+            if j:
+                parts.append(gap)
+            parts.append(p)
+    _concat(parts, beat_path, seg_dir)
+    return dur(beat_path)
 
 
 def main():
@@ -95,13 +229,15 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
 
     speeds = P.speeds_for(tone, len(beats))
+    sil_cache = {}
     durations, total_audio = [], 0.0
     for attempt in range(3):
         durations = []
         for i, beat in enumerate(beats):
             seg = os.path.join(seg_dir, f"seg-{attempt}-{i}.mp3")
-            synth(beat["en"], speeds[i], seg)
-            durations.append(dur(seg))
+            d = synth_beat(beat["en"], speeds[i], seg, seg_dir,
+                           f"seg-{attempt}-{i}", sil_cache)
+            durations.append(d)
         total_audio = sum(durations) + sum(gaps)
         print(f"attempt {attempt}: tone={tone} speeds={speeds} "
               f"audio={total_audio:.1f}s (band {P.AUDIO_MIN:.1f}-{P.AUDIO_MAX:.1f})")
@@ -118,27 +254,14 @@ def main():
               f"do not retune the voice.", file=sys.stderr)
         sys.exit(1)
 
-    # Concatenate the winning attempt's segments with per-gap silences
-    # (0.4s standard; 1.0s before the aha beat).
-    sil_files = {}
-    for g in sorted(set(gaps)):
-        sil = os.path.join(seg_dir, f"silence-{g}.mp3")
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
-                        "-i", "anullsrc=r=44100:cl=stereo", "-t", str(g), sil],
-                       check=True)
-        sil_files[g] = sil
+    # Concatenate the winning attempt's beat files with per-gap
+    # silences (0.4s standard; 1.0s before the aha beat).
     parts = []
     for i in range(len(beats)):
         parts.append(os.path.join(seg_dir, f"seg-{attempt}-{i}.mp3"))
         if i < len(beats) - 1:
-            parts.append(sil_files[gaps[i]])
-    lst = os.path.join(seg_dir, "concat.list")
-    with open(lst, "w") as f:
-        for p in parts:
-            f.write(f"file '{p}'\n")
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0",
-                    "-i", lst, "-c:a", "libmp3lame", "-q:a", "3", vo_path],
-                   check=True)
+            parts.append(_silence_file(gaps[i], seg_dir, sil_cache))
+    _concat(parts, vo_path, seg_dir)
 
     timings = {"voice": P.VOICE_ID, "tone": tone, "speeds": speeds,
                "durations": durations, "pause": P.PAUSE, "pauses": gaps,

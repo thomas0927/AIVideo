@@ -5,8 +5,13 @@ the two platform caption files (T4 rewrite, 2026-11-12).
 Hard rules (fail = exit 1):
   - schema == 2; category is one of the seven constitution columns
   - voice.tone (or the emotion_type mapping) is a known tone
-  - script_zh is 60-120 chars; script_en non-empty, 30-90 words
-    (25-40s at ~2.0-2.5 words/sec incl. pauses)
+  - script_zh is 200-380 chars; script_en non-empty, 110-190 words
+    (55-110s band since 2026-12-03, 《你习以为常的幸福》 mode; was
+    60-120 chars / 30-90 words for the old 25-40s band)
+  - fact_pack: the job must name a fact pack file (relative to the job
+    directory) and it must exist — no fact pack, no render (2026-12-03:
+    every number and every quote in the script must trace to a
+    verified source recorded in the fact pack)
   - beats >= 3, every beat has non-empty en + zh, and the beats joined
     reproduce script_en / script_zh exactly (whitespace-insensitive) —
     subtitles can never drift from the validated scripts
@@ -16,6 +21,12 @@ Hard rules (fail = exit 1):
     say why it is waived)
   - core_line_zh appears verbatim in script_zh, core_line_en in
     script_en (the cover must keep the promise the script makes)
+  - regret_line_zh appears verbatim in script_zh, regret_line_en in
+    script_en (2026-12-04: the regret turn is a mandatory structural
+    step — the job must name the concrete regret sentence in each
+    script, the one the core line flips; whether the named sentence
+    is a real regret point remains editorial judgment, checked at
+    the QC regret gate)
   - dedication + dedication_en non-empty (every video is a gift for
     someone specific — self-check question 5, on disk)
   - captions: ig_en non-empty; dy_desc non-empty and <= 40 chars;
@@ -71,16 +82,25 @@ def main():
         fail(f"unknown voice tone {tone!r} (from voice.tone / emotion_type "
              f"{job.get('emotion_type')!r})")
 
+    fact_pack = (job.get("fact_pack") or "").strip()
+    if not fact_pack:
+        fail("job has no 'fact_pack' field — the 2026-12-03 mode requires "
+             "a fact pack (fact_pack.md next to the job) before rendering")
+    job_dir = os.path.dirname(os.path.abspath(args.job))
+    fp_path = fact_pack if os.path.isabs(fact_pack) else os.path.join(job_dir, fact_pack)
+    if not os.path.isfile(fp_path):
+        fail(f"fact_pack file not found: {fp_path} — no fact pack, no render")
+
     script_zh = (job.get("script_zh") or "").strip()
     script_en = (job.get("script_en") or "").strip()
     zh_chars = len(squash(script_zh))
-    if not (60 <= zh_chars <= 120):
-        fail(f"script_zh is {zh_chars} chars, must be 60-120")
+    if not (200 <= zh_chars <= 380):
+        fail(f"script_zh is {zh_chars} chars, must be 200-380")
     en_words = len(script_en.split())
     if not script_en:
         fail("script_en is empty")
-    if not (30 <= en_words <= 90):
-        fail(f"script_en is {en_words} words, must be 30-90 for the 25-40s band")
+    if not (110 <= en_words <= 190):
+        fail(f"script_en is {en_words} words, must be 110-190 for the 55-110s band")
     ratio = en_words / max(zh_chars, 1)
     if not (0.40 <= ratio <= 0.70):
         print(f"WARN: en/zh length ratio {ratio:.2f} outside 0.40-0.70 — "
@@ -110,6 +130,17 @@ def main():
         fail(f"core_line_zh {core_zh!r} does not appear verbatim in script_zh")
     if not core_en or core_en not in script_en:
         fail(f"core_line_en {core_en!r} does not appear verbatim in script_en")
+
+    regret_zh = (job.get("regret_line_zh") or "").strip()
+    regret_en = (job.get("regret_line_en") or "").strip()
+    if not regret_zh or regret_zh not in script_zh:
+        fail(f"regret_line_zh {regret_zh!r} missing or not verbatim in script_zh "
+             "— the regret turn is a mandatory step (2026-12-04): name the "
+             "concrete regret sentence (a specific person, a specific missed "
+             "thing) that the core line flips")
+    if not regret_en or regret_en not in script_en:
+        fail(f"regret_line_en {regret_en!r} missing or not verbatim in script_en "
+             "— the regret turn is a mandatory step (2026-12-04)")
 
     dedication = (job.get("dedication") or "").strip()
     dedication_en = (job.get("dedication_en") or "").strip()
