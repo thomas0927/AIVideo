@@ -98,6 +98,22 @@ EMOTION_TO_TONE = {
 CATEGORIES = ["珍惜生活", "爱与关系", "勇气与成长", "内心与智慧",
               "品味与健康", "工作与人生", "自然与世界"]
 
+# Dual-mode rotation (2026-12-11, user approved): happiness
+# (《你习以为常的幸福》 fact-contrast structure) alternates daily with
+# person (hero's-journey structure). job.mode defaults to "happiness"
+# so every pre-existing job stays valid unchanged.
+MODES = ["happiness", "person"]
+
+# Person-mode beat roles in canonical story order. A beat's `role`
+# field is one role string or a list of them (the closing beat often
+# carries both "help" and "core"). caps.py requires every role except
+# "hook" to appear, in this order, with the regret line inside a
+# "regret" beat and the core line inside a "core" beat.
+PERSON_BEAT_ROLES = ["hook", "ordinary", "fall", "regret",
+                     "transform", "help", "core"]
+PERSON_REQUIRED_ROLES = ["ordinary", "fall", "regret",
+                         "transform", "help", "core"]
+
 
 def speeds_for(tone, n_beats):
     """Per-beat TTS speeds for a tone, pattern resampled to n_beats."""

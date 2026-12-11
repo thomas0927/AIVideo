@@ -4,6 +4,16 @@ the two platform caption files (T4 rewrite, 2026-11-12).
 
 Hard rules (fail = exit 1):
   - schema == 2; category is one of the seven constitution columns
+  - mode is "happiness" or "person" when present (2026-12-11 dual-mode
+    rotation); absent mode means "happiness", so every pre-existing
+    job validates exactly as before
+  - person mode only: every beat carries a `role` (one role string or
+    a list) from production.PERSON_BEAT_ROLES; the required roles
+    ordinary/fall/regret/transform/help/core all appear, first
+    occurrences in canonical story order; regret_line_zh/en sit inside
+    a regret-role beat and core_line_zh/en inside a core-role beat —
+    the hero's-journey structure is mechanically checked, a missing
+    act hard-fails. Happiness mode ignores beat roles entirely
   - voice.tone (or the emotion_type mapping) is a known tone
   - script_zh is 200-380 chars; script_en non-empty, 110-190 words
     (55-110s band since 2026-12-03, 《你习以为常的幸福》 mode; was
@@ -27,6 +37,13 @@ Hard rules (fail = exit 1):
     script, the one the core line flips; whether the named sentence
     is a real regret point remains editorial judgment, checked at
     the QC regret gate)
+  - question_zh / question_en non-empty, question_zh appears verbatim
+    in captions.dy_desc and question_en verbatim in captions.ig_en
+    (2026-12-08: AI-search rule — every piece is named by the
+    audience's verbatim question (问题原话命名); the job carries no
+    standalone title field, so dy_desc is the Douyin publish title
+    text and ig_en is the English caption text, and the question
+    must appear in the published title text itself)
   - dedication + dedication_en non-empty (every video is a gift for
     someone specific — self-check question 5, on disk)
   - captions: ig_en non-empty; dy_desc non-empty and <= 40 chars;
@@ -38,6 +55,10 @@ Soft warnings (printed, not fatal):
 Writes:
   caption-ig.txt  caption body + gift line + brand line + hashtags
   caption-dy.txt  desc + note + gift line + brand line + tags
+  Both caption files also carry a full text layer (question + core
+  line + full verbatim transcript) appended at the end, so the
+  published copy can be ingested by AI search as a complete
+  problem-solution unit (2026-12-08).
 Tag/content matching itself is editorial judgment; the script only
 checks counts and presence.
 """
@@ -76,6 +97,10 @@ def main():
         fail(f"schema must be 2, got {job.get('schema')!r}")
     if job.get("category") not in P.CATEGORIES:
         fail(f"category {job.get('category')!r} is not one of the seven: {P.CATEGORIES}")
+    mode = job.get("mode") or "happiness"
+    if mode not in P.MODES:
+        fail(f"mode {mode!r} is not one of {P.MODES} "
+             "(absent mode means 'happiness')")
     tone = (job.get("voice") or {}).get("tone") or \
         P.EMOTION_TO_TONE.get(job.get("emotion_type", ""), "")
     if tone not in P.TONES:
@@ -142,6 +167,52 @@ def main():
         fail(f"regret_line_en {regret_en!r} missing or not verbatim in script_en "
              "— the regret turn is a mandatory step (2026-12-04)")
 
+    if mode == "person":
+        # Hero's-journey structure gate (2026-12-11): beat roles make
+        # the acts mechanically checkable. Whether each act is well
+        # written remains editorial judgment (QC regret gate).
+        def beat_roles(b):
+            r = b.get("role")
+            if isinstance(r, str):
+                return [r]
+            if isinstance(r, list):
+                return r
+            return []
+        first_at = {}
+        for i, b in enumerate(beats):
+            roles = beat_roles(b)
+            if not roles:
+                fail(f"person mode: beat {i} has no 'role' — annotate each "
+                     f"beat with its story act {P.PERSON_BEAT_ROLES}")
+            for r in roles:
+                if r not in P.PERSON_BEAT_ROLES:
+                    fail(f"person mode: beat {i} role {r!r} is not one of "
+                         f"{P.PERSON_BEAT_ROLES}")
+                first_at.setdefault(r, i)
+        missing = [r for r in P.PERSON_REQUIRED_ROLES if r not in first_at]
+        if missing:
+            fail(f"person mode: missing story act(s) {missing} — beats must "
+                 "cover ordinary/fall/regret/transform/help/core")
+        order = [first_at[r] for r in P.PERSON_BEAT_ROLES if r in first_at]
+        if order != sorted(order):
+            fail("person mode: story acts out of order — first occurrences "
+                 "must follow hook -> ordinary -> fall -> regret -> "
+                 "transform -> help -> core")
+        regret_zh_text = "".join(b["zh"] for b in beats
+                                 if "regret" in beat_roles(b))
+        regret_en_text = " ".join(b["en"] for b in beats
+                                  if "regret" in beat_roles(b))
+        if regret_zh not in regret_zh_text or regret_en not in regret_en_text:
+            fail("person mode: regret_line_zh/en must sit inside a "
+                 "regret-role beat")
+        core_zh_text = "".join(b["zh"] for b in beats
+                               if "core" in beat_roles(b))
+        core_en_text = " ".join(b["en"] for b in beats
+                                if "core" in beat_roles(b))
+        if core_zh not in core_zh_text or core_en not in core_en_text:
+            fail("person mode: core_line_zh/en must sit inside a "
+                 "core-role beat")
+
     dedication = (job.get("dedication") or "").strip()
     dedication_en = (job.get("dedication_en") or "").strip()
     if not dedication or not dedication_en:
@@ -166,6 +237,24 @@ def main():
     if len(tags_dy) > 5:
         fail(f"tags_dy has {len(tags_dy)} tags, max 5")
 
+    question_zh = (job.get("question_zh") or "").strip()
+    question_en = (job.get("question_en") or "").strip()
+    if not question_zh:
+        fail("job has no 'question_zh' — the AI-search rule (2026-12-08) "
+             "requires every piece to be named by the audience's verbatim "
+             "question (问题原话命名), e.g. '为什么年纪越大，时间过得越快？'")
+    if not question_en:
+        fail("job has no 'question_en' — the AI-search rule (2026-12-08) "
+             "requires the English verbatim question too (问题原话命名)")
+    if question_zh not in dy_desc:
+        fail(f"question_zh {question_zh!r} does not appear verbatim in "
+             "captions.dy_desc — the Douyin publish title text must carry "
+             "the verbatim question (AI-search rule, 2026-12-08)")
+    if question_en not in ig_en:
+        fail(f"question_en {question_en!r} does not appear verbatim in "
+             "captions.ig_en — the English caption text must carry the "
+             "verbatim question (AI-search rule, 2026-12-08)")
+
     os.makedirs(args.out_dir, exist_ok=True)
     with open(os.path.join(args.out_dir, "caption-ig.txt"), "w", encoding="utf-8") as f:
         f.write(ig_en + "\n\n"
@@ -173,6 +262,11 @@ def main():
                 + "Every video is a gift for your life. " + BRAND_EN + "\n")
         if tags_ig:
             f.write("\n" + " ".join(tags_ig) + "\n")
+        f.write("\nFull text layer (question + core line + transcript, "
+                "for AI search):\n"
+                + f"Question: {question_en}\n"
+                + f"Core line: {core_en}\n"
+                + script_en + "\n")
     with open(os.path.join(args.out_dir, "caption-dy.txt"), "w", encoding="utf-8") as f:
         f.write("[Description field]\n" + dy_desc + "\n")
         if dy_note:
@@ -181,8 +275,13 @@ def main():
                 f"每条视频，都是一份人生礼物。{BRAND_ZH}\n")
         if tags_dy:
             f.write("\n[Tags]\n" + " ".join("#" + t.lstrip("#") for t in tags_dy) + "\n")
-    print(f"OK: job validated (zh {zh_chars} chars, en {en_words} words, "
-          f"{len(beats)} beats, tone {tone}); captions written")
+        f.write("\n全文文本层（问题＋核心句＋全文逐字稿，供 AI 搜索收录）：\n"
+                + f"问题：{question_zh}\n"
+                + f"核心句：{core_zh}\n"
+                + script_zh + "\n")
+    print(f"OK: job validated (mode {mode}, zh {zh_chars} chars, "
+          f"en {en_words} words, {len(beats)} beats, tone {tone}); "
+          "captions written")
 
 
 if __name__ == "__main__":
