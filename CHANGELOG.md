@@ -2,6 +2,14 @@
 
 沉淀自 2026-11-26 起的用户定版与代码/规则改动。每条含：用户决策、代码改动、规则改动、验证证据。锁定参数以 `scripts/production.py` 为准，内容标准以 `EDITORIAL_CONSTITUTION.md` 为准，每日执行口径以 `agent_brief.md` 与 cron `content-studio-daily` 为准。
 
+## 2026-12-12 性别硬门：性别做成结构化字段＋提示词必带词＋帧检必查项（用户指出「性别也需要区分，当前没有分」后立）
+
+- **用户反馈**：人物故事视频的性别需要区分，当前没有分。核实属实：性别只出现在规则散文（身份一致性一句），job.json 无 subject/gender 字段，四个 fact_pack（Bethany、Birdwell、ten Boom、Damon Chen 预备稿）「性别」出现次数均为 0——正是 Bethany 独臂少女剪影被动图 morph 成写实成年男性、靠发布前帧检才拦下的根源。
+- **规则改动**：统一口径——性别是生成前写死字段＋提示词必带词＋帧检必查项，三处缺一不许出片；剪影/背影同样适用，发型、体型、服饰须能辨性别，不许中性到可被模型演成异性。落入宪法人物章（新增「性别硬门」条）、`agent_brief.md`（事实包步、人物写稿步、分幕素材步、质检门、job 字段清单）、custom skill `aivideo-happiness-mode`（含仓库副本，逐字一致）、`tiktok-shop-product-video`（两份逐字一致）、`local-video-prepublish-qa`（帧检加逐幕「性别与 subject 一致」PASS/FAIL）、TikTok 线 `PIPELINE.md`。人物模式 fact_pack 模板口径：必须有「主人公档案」节，逐项写死性别、逐幕年龄段、身体特征、发型服饰标识。
+- **代码改动**：`scripts/caps.py` 人物模式新增硬门——job 必填 `subject{name, gender: female|male, age_stages, body_features}`；fact_pack 必须含「主人公档案」节；每幕视觉提示词（`visual.prompt`、beat `visual_prompt`、`visual_prompts.md` 每一节）必须含对应性别词（female→girl/woman/she/her，male→boy/man/he/his，按年龄段选词），无任何提示词来源亦硬失败。幸福模式不要求 subject，旧 job 全部兼容。
+- **回填**：Damon Chen（male）、Brian Birdwell（male）、Corrie ten Boom（female）预备稿与 Bethany（female，已发布只补档）四份 fact_pack 补「主人公档案」节（性别、逐幕年龄段、身体特征、发型服饰标识）。
+- **验证**：/tmp 合成人物 job 八例——合规通过；缺 subject、gender 非枚举、提示词无性别词、fact_pack 无主人公档案、visual_prompts.md 某节无性别词，五例均 exit 1 并报明缺项；visual_prompts.md 逐节带性别词通过；无 mode 无 subject 的旧幸福 job 通过（兼容不变）。未推送，等用户点头。
+
 ## 2026-12-12 画面常识门：画面是事实主张，五维核实（用户指出 12-11 条缺陷后立）
 
 - **用户反馈**：12-11 汕头工夫茶条画面严重缺陷——茶水不从壶嘴倒出、最后三人喝茶坐在水里、宋朝皇帝服饰不对；要求补充规则：符合物理学、自然、生活常识、文化、历史数据。
