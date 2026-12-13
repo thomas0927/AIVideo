@@ -1,0 +1,16 @@
+---
+name: aivideo-visual-gate
+description: AIVideo 画面生成与画面常识门：Workflow 第 5 步分幕生成、人体结构门五项、服装-部位与效果证据 v3。生成或帧检画面时读。
+---
+
+# AIVideo 画面常识门与人体结构门
+
+主 skill：`aivideo-happiness-mode`（路由与事实源优先级）。以下为 2026-12-13 拆分迁移原文，口径不变；与宪法/agent_brief 冲突时按主 skill 事实源优先级。
+
+## Workflow 第 5 步（分幕场景）
+
+5. Scenes — **node-image workflow first (mandatory from 2026-12-13, see the node bullet under Outsourced generation; it governs in-house generation too)**: build the four-node storyboard （效果→痛点→解决方案→CTA, mapped onto beat roles / happiness steps as specified there), write `node-manifest.json` before generating, gate each node still enlarged （人体结构五项＋物理视觉规律五项＋五维＋性别） before image-to-video, connect nodes last-frame→first-frame with verbatim anchors, rework a bad node alone. Within that frame: one watercolor still + one animated clip per beat (9:16, no text, subjects fully inside the frame with margins; a landmark appears at most once per frame, or not at all). First still goes to `media.image`, clips in beat order to `media.scenes`. **Visual commonsense gate (2026-12-12, after the Dec 11 tea piece shipped with tea not pouring from the spout, three drinkers seated in water, and wrong Song-dynasty emperor dress): the picture is a factual claim.** The fact pack carries a per-beat visual spec (subject, era/place, dress and objects, action, spatial relations, forbidden errors; historical/cultural details sourced). View every still full-size before animating — a contact-sheet overview is not inspection — and regenerate any still failing physics (liquid only from openings, gravity, solid support, counts constant, no fused limbs/objects), nature (season/weather/light), everyday logic (posture, utensil use, scale), culture (local custom and object forms), or history (era-correct dress/architecture, no cross-dynasty mixing; unverifiable historical figures are not depicted frontally — use back view, objects, or empty scene). Animation prompts allow gentle motion only, locking composition, counts and spatial relations; high-risk actions (pouring, walking, eating) stay as a correct still plus steam/light movement. Save all still and clip prompts to `visual_prompts.md` in the day's work dir; in person mode every prompt section must carry the subject's gender word (gender hard gate, caps-checked per section).
+
+- **人体结构门（2026-12-13 立，物理维子项）**：人物入镜逐项 PASS/FAIL——①左右手判定（掌背朝向＋拇指侧，拇指方向与手别/动作一致，如左手越肩摸背掌心贴背时拇指朝下朝外）；②五指齐全、指节弯曲与指甲朝向正常；③肩/肘/腕/颈不超生理极限、无反关节，且身前/身后活动范围分区判（背后后伸内收幅度远小于身前，背后够到区与越肩够到区不同，背后出现身前轨迹/幅度即 FAIL）；④锁骨/肩胛/颈肌走向与发力一致、不穿体不融合，**逐帧肢体计数两臂两手、多一少一或无法归属即 FAIL**；⑤镜像遮挡逻辑（镜中像与实体姿态/镜面位置/遮挡自洽，被身体挡住的部位镜中不可见，如手臂在后背时镜中不应出现对应手臂，镜中多出肢体即 FAIL）。手部入镜提示词必须写明哪只手、掌心朝向、拇指方向、手臂在身前还是身后及轨迹范围，笼统 "anatomically normal hands" 不合格。任一 FAIL 弃用重生成，不带病动图化/发布，偏差记卡。细则见 tiktok skill 人体结构门。
+
+- **服装-部位与效果证据 v3（2026-12-13 用户审 Q4 v5 纠偏，人物/幸福涉及涂抹/效果时同守）**：涂抹/使用段目标皮肤区必须裸露（肩/上臂无袖吊带、上背露背上衣、腋下无袖、腿肘短裤挽袖，合规不露点），衣服不覆盖涂抹区、物料 confined 皮肤不落衣物；服装一致性核身份/发型/肤色/光线/色系，矩阵换装不算漂移。effect/CTA after_use 须有可见皮肤改善证据至少两项（光泽均匀、顺滑无碎屑残留、肤色均匀、手指滑过），只放松微笑不算，证据被衣服遮住 FAIL；效果与痛点同部位同光线可比对。锚点图先过校准判定才可用（anchor_gate），带缺陷锚点禁用重生成。字幕提到的器物/动作/部位须画面可见。判定表加 application_zone_exposure / after_use_evidence / caption_visual_match 三项，manifest 填 clothing_exposure 与 after_use_evidence，代码校验。细则见 tiktok skill v3 节。

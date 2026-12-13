@@ -1,0 +1,44 @@
+{"type": "region-pool", "place": "", "text": "广州、深圳、佛山、东莞、珠海、中山、惠州、江门、汕头·潮汕、湛江、肇庆、清远。轮换规则：每日一地，7 天内不重复；节气、纪念日、重大天气事件可临时插队，但须在台账注明。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "广州、深圳、佛山、东莞、珠海、中山、惠州、江门、汕头·潮汕、湛江、肇庆、清远。轮换规则：每日一地，7 天内不重复；节气、纪念日、重大天气事件可临时插队，但须在台账注明。"}
+{"type": "region-seed", "place": "广州", "text": "早茶与「叹」文化：一盅两件、四代同桌；老茶楼变迁与社区长者饭堂。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 早茶与「叹」文化：一盅两件、四代同桌；老茶楼变迁与社区长者饭堂。"}
+{"type": "region-seed", "place": "广州", "text": "老城与骑楼：西关、恩宁路、永庆坊——旧城微改造前后。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 老城与骑楼：西关、恩宁路、永庆坊——旧城微改造前后。"}
+{"type": "region-seed", "place": "广州", "text": "医疗与长寿：百岁老人 1836 人（2025 年末，见 history-facts.md）；社区卫生服务中心与家庭医生签约。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 医疗与长寿：百岁老人 1836 人（2025 年末，见 history-facts.md）；社区卫生服务中心与家庭医生签约。"}
+{"type": "region-seed", "place": "广州", "text": "珠江两岸：晨练、江边散步、海心桥；从渡轮到桥隧的过江方式变迁。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 珠江两岸：晨练、江边散步、海心桥；从渡轮到桥隧的过江方式变迁。"}
+{"type": "region-seed", "place": "深圳", "text": "城中村：从握手楼到统租改造，打工人的第一站变迁。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 城中村：从握手楼到统租改造，打工人的第一站变迁。"}
+{"type": "region-seed", "place": "深圳", "text": "速度与效率：地铁里程、政务「秒批」、图书馆与公园之城（千园之城）。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 速度与效率：地铁里程、政务「秒批」、图书馆与公园之城（千园之城）。"}
+{"type": "region-seed", "place": "深圳", "text": "年轻人的城：平均年龄、晚婚晚育与一人户；夜校、青年驿站。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 年轻人的城：平均年龄、晚婚晚育与一人户；夜校、青年驿站。"}
+{"type": "region-seed", "place": "深圳", "text": "从「三天一层楼」到天空之城：建筑与通勤时间的变化。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 从「三天一层楼」到天空之城：建筑与通勤时间的变化。"}
+{"type": "region-seed", "place": "佛山", "text": "制造业与工匠：顺德厨师、家具、陶瓷；「有家就有佛山造」。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 制造业与工匠：顺德厨师、家具、陶瓷；「有家就有佛山造」。"}
+{"type": "region-seed", "place": "佛山", "text": "顺德饮食：双皮奶、鱼生、早茶——世界美食之都的日常。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 顺德饮食：双皮奶、鱼生、早茶——世界美食之都的日常。"}
+{"type": "region-seed", "place": "佛山", "text": "岭南水乡与龙舟：叠滘龙舟、逢简水乡；祠堂文化与乡土纽带。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 岭南水乡与龙舟：叠滘龙舟、逢简水乡；祠堂文化与乡土纽带。"}
+{"type": "region-seed", "place": "佛山", "text": "老字号与祖庙：南风古灶五百年窑火。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 老字号与祖庙：南风古灶五百年窑火。"}
+{"type": "region-seed", "place": "东莞", "text": "「世界工厂」转型：从代工到松山湖、华为小镇；外来工到新市民。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 「世界工厂」转型：从代工到松山湖、华为小镇；外来工到新市民。"}
+{"type": "region-seed", "place": "东莞", "text": "制造名城的生活面：图书馆之城、篮球城市、烧鹅与荔枝（大朗毛织、虎门服装）。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 制造名城的生活面：图书馆之城、篮球城市、烧鹅与荔枝（大朗毛织、虎门服装）。"}
+{"type": "region-seed", "place": "东莞", "text": "散裂的镇街：每个镇都有自己的中心与骄傲。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 散裂的镇街：每个镇都有自己的中心与骄傲。"}
+{"type": "region-seed", "place": "珠海", "text": "慢生活与海岛：情侣路、香炉湾、长隆；从边陲小镇到花园城市。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 慢生活与海岛：情侣路、香炉湾、长隆；从边陲小镇到花园城市。"}
+{"type": "region-seed", "place": "珠海", "text": "港珠澳大桥：通勤与一日生活圈的改变。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 港珠澳大桥：通勤与一日生活圈的改变。"}
+{"type": "region-seed", "place": "珠海", "text": "珠澳跨境：横琴、跨境学童与养老。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 珠澳跨境：横琴、跨境学童与养老。"}
+{"type": "region-seed", "place": "中山", "text": "香山文化与孙中山故里：翠亨村、岐江河。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 香山文化与孙中山故里：翠亨村、岐江河。"}
+{"type": "region-seed", "place": "中山", "text": "灯饰与古镇：古镇灯都；深中通道开通后与深圳的距离。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 灯饰与古镇：古镇灯都；深中通道开通后与深圳的距离。"}
+{"type": "region-seed", "place": "中山", "text": "脆肉鲩、石岐乳鸽：饮食里的中山。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 脆肉鲩、石岐乳鸽：饮食里的中山。"}
+{"type": "region-seed", "place": "惠州", "text": "惠东与巽寮湾：滨海生活、海龟湾。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 惠东与巽寮湾：滨海生活、海龟湾。"}
+{"type": "region-seed", "place": "惠州", "text": "苏东坡寓惠：西湖与「日啖荔枝三百颗」的文学地理。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 苏东坡寓惠：西湖与「日啖荔枝三百颗」的文学地理。"}
+{"type": "region-seed", "place": "惠州", "text": "双月湾与渔村：渔民上岸与民宿经济。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 双月湾与渔村：渔民上岸与民宿经济。"}
+{"type": "region-seed", "place": "江门", "text": "华侨之乡：碉楼、骑楼、侨批（银信）——下南洋与寄回家的钱。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 华侨之乡：碉楼、骑楼、侨批（银信）——下南洋与寄回家的钱。"}
+{"type": "region-seed", "place": "江门", "text": "新会陈皮：一两陈皮一两金的陈化时间。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 新会陈皮：一两陈皮一两金的陈化时间。"}
+{"type": "region-seed", "place": "江门", "text": "五邑饮食：黄鳝饭、杜阮凉瓜；开平碉楼与村落。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 五邑饮食：黄鳝饭、杜阮凉瓜；开平碉楼与村落。"}
+{"type": "region-seed", "place": "汕头·潮汕", "text": "潮汕话与「胶己人」：祠堂、英歌舞、工夫茶。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 潮汕话与「胶己人」：祠堂、英歌舞、工夫茶。"}
+{"type": "region-seed", "place": "汕头·潮汕", "text": "牛肉火锅与夜粥：饮食的精细分工。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 牛肉火锅与夜粥：饮食的精细分工。"}
+{"type": "region-seed", "place": "汕头·潮汕", "text": "汕头开埠与小公园：从通商口岸到侨乡；澄海玩具、潮剧。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 汕头开埠与小公园：从通商口岸到侨乡；澄海玩具、潮剧。"}
+{"type": "region-seed", "place": "汕头·潮汕", "text": "出海与回乡：红头船记忆、侨宅大厝。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 出海与回乡：红头船记忆、侨宅大厝。"}
+{"type": "region-seed", "place": "湛江", "text": "海鲜与蚝：生蚝之都、军港与渔港。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 海鲜与蚝：生蚝之都、军港与渔港。"}
+{"type": "region-seed", "place": "湛江", "text": "雷州半岛：红树林、湖光岩；菠萝的海（徐闻）。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 雷州半岛：红树林、湖光岩；菠萝的海（徐闻）。"}
+{"type": "region-seed", "place": "湛江", "text": "法式旧迹：广州湾历史与霞山老街。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 法式旧迹：广州湾历史与霞山老街。"}
+{"type": "region-seed", "place": "肇庆", "text": "七星岩与鼎湖山：岭南名山与负氧离子。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 七星岩与鼎湖山：岭南名山与负氧离子。"}
+{"type": "region-seed", "place": "肇庆", "text": "端砚与裹蒸粽：手艺与节令。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 端砚与裹蒸粽：手艺与节令。"}
+{"type": "region-seed", "place": "肇庆", "text": "星湖绿道：退休宜居与慢城生活。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 星湖绿道：退休宜居与慢城生活。"}
+{"type": "region-seed", "place": "清远", "text": "清远鸡与北江：食材原产地与溯源。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 清远鸡与北江：食材原产地与溯源。"}
+{"type": "region-seed", "place": "清远", "text": "温泉与漂流：英西峰林、连州地下河。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 温泉与漂流：英西峰林、连州地下河。"}
+{"type": "region-seed", "place": "清远", "text": "粤北门户：广清一体化、高铁半小时生活圈；瑶族与壮族村寨（连南）。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 粤北门户：广清一体化、高铁半小时生活圈；瑶族与壮族村寨（连南）。"}
+{"type": "region-rule", "place": "", "text": "种子条目只是选题线索，写进文案的每一个事实与数字都必须另行核实并记入当日事实包（见宪法新章「事实包工序」）。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 种子条目只是选题线索，写进文案的每一个事实与数字都必须另行核实并记入当日事实包（见宪法新章「事实包工序」）。"}
+{"type": "region-rule", "place": "", "text": "天气、温度等当日实况只取发布当日该地的真实数据，不凭记忆、不跨日沿用。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 天气、温度等当日实况只取发布当日该地的真实数据，不凭记忆、不跨日沿用。"}
+{"type": "region-rule", "place": "", "text": "每用掉一个切口，在台账里标记，避免 30 天内同地同切口重复。", "source": "regions-guangdong.md", "date": "", "used_dates": [], "raw": "- 每用掉一个切口，在台账里标记，避免 30 天内同地同切口重复。"}
