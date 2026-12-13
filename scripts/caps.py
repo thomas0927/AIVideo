@@ -78,6 +78,11 @@ Hard rules (fail = exit 1):
     gravity / space / structural-natural laws),
     material_transfer (start -> end + material state, or explicit
     null when the node has no transfer — the field is never omitted),
+    segment_duration_s (探针后管线 v2, 2026-12-13 user ruling on
+    probe evidence: one action per generated segment, 2-4s, 8s
+    multi-beat retired) and keyframe_pair{first, last} (pre/post-
+    action state stills replacing the single node image, both files
+    must exist),
     and a gate_record with anatomy/commonsense/gender_identity PASS
     (N/A only where genuinely not applicable) plus evidence frames.
     Missing file/node, wrong order, missing prompt/spec/field,
@@ -382,6 +387,30 @@ def main():
                      "state explicitly that no hands are in frame — "
                      "a bare 'anatomically normal hands' is not "
                      "acceptable (2026-12-13 人体结构门）")
+            # 探针后管线 v2 (2026-12-13): segment length + keyframe
+            # pair. Only inside the >=2026-12-14 manifest gate, so
+            # earlier jobs validate exactly as before.
+            dur_s = n.get("segment_duration_s")
+            if isinstance(dur_s, bool) or not isinstance(
+                    dur_s, (int, float)) or not 2 <= dur_s <= 4:
+                fail(f"node {tag}: segment_duration_s {dur_s!r} must "
+                     "be a number in 2-4 — 一段一动作、段长 2-4 秒"
+                     "（8 秒多 beat 已退役，探针后管线 v2 "
+                     "2026-12-13); narration length is carried by "
+                     "still micro-motion hold, not multi-beat action")
+            kp = n.get("keyframe_pair")
+            if not isinstance(kp, dict) or not all(
+                    str(kp.get(k) or "").strip()
+                    for k in ("first", "last")):
+                fail(f"node {tag}: keyframe_pair{{first, last}} "
+                     "required — 关键帧对（动作前/后状态图）替代单"
+                     "节点图，图生视频只演中间过渡（探针后管线 v2)")
+            for k in ("first", "last"):
+                kp_path = kp[k] if os.path.isabs(kp[k]) else \
+                    os.path.join(job_dir, kp[k])
+                if not os.path.isfile(kp_path):
+                    fail(f"node {tag}: keyframe_pair.{k} not found: "
+                         f"{kp[k]}")
             physics = n.get("physics_spec")
             if not isinstance(physics, dict) or any(
                     not str(physics.get(f) or "").strip()
