@@ -32,7 +32,7 @@ Catch visual, text and voice defects in an AI-generated short video before it is
 ## 旧节锚点索引
 - step 1/2/4/5/6/7 → rubric `probe_final_file`/`voice_consistency`/`aspect_ratio_resize`/`caption_file_check`/`weekday_check`/`cover_check`；step 8 → 判定流程 7；step 3 抽帧 → `qa-anatomy-physics`，各门 → rubric 对应 category 行。
 - step 3a/3b → `qa-judging`（3b 实测证据 → rubric `judge_calibration_evidence`）。
-- step 3c → `application_zone_exposure`/`after_use_evidence`/`caption_visual_match`/`anchor_gate`/`manifest_clothing_fields`；3c2/3c3/3c4 → `pain_body_manifestation`/`product_in_use`/`cta_product_hold`；3d → `background_music`/`speech_completeness`；3e → `product_fidelity`/`clothing_consistency`/`voice_gender_match`/`after_use_evidence_v6`/`manifest_locks_v6`。
+- step 3c → `application_zone_exposure`/`after_use_evidence`/`caption_visual_match`/`anchor_gate`/`manifest_clothing_fields`；3c2/3c3/3c4/3c5 → `pain_body_manifestation`/`product_in_use`/`cta_product_hold`/`lip_sync`；3d → `background_music`/`speech_completeness`；3e → `product_fidelity`/`clothing_consistency`/`voice_gender_match`/`after_use_evidence_v6`/`manifest_locks_v6`。
 - 预防性编译 v5 → `preventive_compile_v5`；Purpose/Output Contract/Operating Rules/Available connectors → 本文件同名节。
 
 ## Output Contract
