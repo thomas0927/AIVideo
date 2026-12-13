@@ -9,7 +9,7 @@ description: AIVideo 日更生产主 skill（幸福/人物双模式轮换）：�
 Produce the daily AIVideo short video in one of two alternating modes (user-approved 2026-12-11; rotation starts 2026-12-13, earlier days stay happiness mode). **Happiness mode** (2026-12-03 fact-driven): a verified quote opens the piece, real historical and current data build the contrast, a familiar Guangdong life scene carries it home, and a regret-literature golden line closes it. **Person mode** (hero's journey): question hook → ordinary world → fall → regret point (an irreversible loss) → transformation (a concrete choice) → helps others → core line + blessing, sourced mainly from the one-person-company daily case archive. Both modes share every hard gate (fact pack, regret gate, question naming + text layer) and all locked production parameters; only the narrative engine differs. Use whenever running or preparing the AIVideo daily production (cron `content-studio-daily` or an interactive session) in `~/workspace/repos/AIVideo`.
 
 ## Source of truth (read before writing anything)
-- `~/workspace/repos/AIVideo/EDITORIAL_CONSTITUTION.md` — constitution; the chapter 《你习以为常的幸福》内容创作系统 (2026-12-03) governs happiness mode, the chapter 人物模式 (2026-12-11) governs person mode; both override older provisions.
+- `~/workspace/repos/AIVideo/EDITORIAL_CONSTITUTION.md` — constitution router (2026-12-13 split): read it, then only the matching `constitution/` subfile (02 happiness / 03 person / 04 visual gate / 05 node workflow); both modes override older provisions.
 - `~/workspace/repos/AIVideo/agent_brief.md` — the daily operating contract: steps, red lines, job field list.
 - `~/workspace/repos/AIVideo/scripts/production.py` — locked parameters (voice, speeds, subtitle spec, 55–110s band). Never restate parameters from memory.
 - `~/workspace/repos/AIVideo/library/` — the four libraries: `regions-guangdong.md` (place pool), `history-facts.md` (verified facts), `quotes.md` (quote provenance cards), `golden-lines.md` (golden lines), `memo-days.md` (memorial-day calendar).
@@ -22,7 +22,7 @@ Produce the daily AIVideo short video in one of two alternating modes (user-appr
 
 ## 事实源优先级（指针，不复述口径）
 
-冲突按此序，只认原文：1) `EDITORIAL_CONSTITUTION.md` 当日模式专章（内容口径唯一源）；2) `agent_brief.md`（执行契约/job 字段）；3) `scripts/production.py`（锁定参数）+`scripts/caps.py`（机械硬门）；4) 本主+子 skill（操作索引/迁移原文）；5) cron `content-studio-daily`（调度，与 brief 冲突按 brief 并报告）。四库召回先 grep `library/data/*.jsonl` 按键取行（`python3 library/query.py --help`），禁止整读四库；.md 为现行生产源，jsonl 为召回镜像，回存后重抽或双写（见 MIGRATION.md）。
+冲突按此序，只认原文：1) 宪法当日模式专章子文件（主文件路由，内容口径唯一源）；2) `agent_brief.md`（执行契约/job 字段）；3) `scripts/production.py`（锁定参数）+`scripts/caps.py`（机械硬门）；4) 本主+子 skill（操作索引/迁移原文）；5) cron `content-studio-daily`（调度，与 brief 冲突按 brief 并报告）。四库召回先 grep `library/data/*.jsonl` 按键取行（`python3 library/query.py --help`），禁止整读四库；.md 为现行生产源，jsonl 为召回镜像，回存后重抽或双写（见 MIGRATION.md）。
 
 ## 硬门索引与旧节名锚点
 
