@@ -63,6 +63,28 @@ Hard rules (fail = exit 1):
     someone specific — self-check question 5, on disk)
   - captions: ig_en non-empty; dy_desc non-empty and <= 40 chars;
     dy_note <= 80 chars; tags_ig 0-3; tags_dy 0-5
+  - node-image workflow (2026-12-13 user direction, jobs dated
+    2026-12-14 or later): node-manifest.json must sit next to the job
+    with the four storyboard nodes effect/pain/solution/cta in order
+    （效果→痛点→解决方案→CTA; person mode maps them onto beat roles,
+    happiness mode onto 遗憾转折/认知反转/生活变化/金句）, each node
+    carrying maps_to, an existing image, image_prompt, video_prompt,
+    anatomy_spec (which hand / palm / thumb / arm front-or-behind /
+    mirror occlusion, or an explicit no-hands statement),
+    physics_spec{light_source, mirror, support_surface} (physics
+    visual laws 物理视觉规律 2026-12-13: light direction/position/
+    time, mirror position+angle or explicit none, support surface
+    for people/furniture — judged per frame: mirror / shadow /
+    gravity / space / structural-natural laws),
+    material_transfer (start -> end + material state, or explicit
+    null when the node has no transfer — the field is never omitted),
+    and a gate_record with anatomy/commonsense/gender_identity PASS
+    (N/A only where genuinely not applicable) plus evidence frames.
+    Missing file/node, wrong order, missing prompt/spec/field,
+    non-PASS gate or no evidence hard-fails with zero files written.
+    Jobs before 2026-12-14 validate exactly as before. Whether the
+    PASS verdicts are true remains frame-QC judgment （人体结构五项 /
+    画面常识五维 / 手部 ≤0.5s 加密帧检 / 物料转移逐帧核）.
 Soft warnings (printed, not fatal):
   - en-words / zh-chars ratio outside 0.40-0.70 (possible literal
     translation or a missing/extra beat — a human should look)
@@ -302,6 +324,119 @@ def main():
                      "not exempt; hair, build and dress must read as "
                      "the subject's gender, never neutral enough for "
                      "the model to animate into the other sex")
+
+    # Node-image workflow hard gate (2026-12-13 user direction):
+    # subsequent videos are built node-first （效果→痛点→解决方案→CTA),
+    # so from 2026-12-14 the storyboard manifest is a structured
+    # pre-generation field + gate record, not prose. Earlier jobs
+    # (incl. the 2026-12-13 person-mode first day) are unaffected.
+    job_date = str(job.get("date") or "")
+    if job_date >= "2026-12-14":
+        manifest_path = os.path.join(job_dir, "node-manifest.json")
+        if not os.path.isfile(manifest_path):
+            fail("node-image workflow: no node-manifest.json next to "
+                 "the job — jobs from 2026-12-14 are built node-first "
+                 "（效果→痛点→解决方案→CTA, 2026-12-13 user direction); "
+                 "write the manifest skeleton before generation and "
+                 "fill gate records as each node still passes")
+        try:
+            with open(manifest_path, encoding="utf-8") as f:
+                manifest = json.load(f)
+        except Exception as e:
+            fail(f"node-manifest.json is not valid JSON: {e}")
+        for field in ("job_slug", "goal", "mode", "anchor",
+                      "restrictions", "acceptance_gates"):
+            if not manifest.get(field):
+                fail(f"node-manifest.json: missing prompt-pack field "
+                     f"{field!r}")
+        if manifest.get("mode") != mode:
+            fail(f"node-manifest.json mode {manifest.get('mode')!r} "
+                 f"does not match job mode {mode!r}")
+        nodes = manifest.get("nodes") or []
+        names = [n.get("node") if isinstance(n, dict) else None
+                 for n in nodes]
+        if names != ["effect", "pain", "solution", "cta"]:
+            fail("node-manifest.json: nodes must be exactly "
+                 "['effect', 'pain', 'solution', 'cta'] in story "
+                 f"order （效果→痛点→解决方案→CTA), got {names}")
+        for n in nodes:
+            tag = n["node"]
+            for field in ("maps_to", "image_prompt", "video_prompt",
+                          "anatomy_spec"):
+                if not str(n.get(field) or "").strip():
+                    fail(f"node {tag}: missing {field} — node spec is "
+                         "written before generation (anchor verbatim, "
+                         "anatomy constraints: which hand / palm / "
+                         "thumb / arm front-or-behind / mirror "
+                         "occlusion, or explicit no-hands)")
+            spec = str(n["anatomy_spec"]).lower()
+            no_hands = ("no hand" in spec or "无手" in spec
+                        or "hands not in frame" in spec)
+            if not no_hands and not (
+                    re.search(r"\b(left|right)\b|左手|右手", spec)
+                    and re.search(r"palm|thumb|掌心|手背|拇指", spec)
+                    and re.search(r"front|behind|身前|身后|背后", spec)):
+                fail(f"node {tag}: anatomy_spec must state which hand "
+                     "(left/right), palm/thumb direction, and arm in "
+                     "front of or behind the body （身前/身后分区）, or "
+                     "state explicitly that no hands are in frame — "
+                     "a bare 'anatomically normal hands' is not "
+                     "acceptable (2026-12-13 人体结构门）")
+            physics = n.get("physics_spec")
+            if not isinstance(physics, dict) or any(
+                    not str(physics.get(f) or "").strip()
+                    for f in ("light_source", "mirror",
+                              "support_surface")):
+                fail(f"node {tag}: physics_spec must state "
+                     "light_source (direction/position/time), mirror "
+                     "(position+angle, or explicit none/无镜） and "
+                     "support_surface — 物理视觉规律五项（镜子/影子/"
+                     "重力/空间/结构自然规律，2026-12-13） are judged "
+                     "against this spec; prompts likewise state light "
+                     "direction, mirror position (if any) and support "
+                     "surface")
+            if "material_transfer" not in n:
+                fail(f"node {tag}: material_transfer field missing — "
+                     "state the transfer chain (start -> end + "
+                     "material state at each step, 物料行为细则） or "
+                     "explicit null when the node has no transfer")
+            transfer = n["material_transfer"]
+            if transfer is not None:
+                transfer = str(transfer).strip()
+                if not transfer or ("->" not in transfer
+                                    and "→" not in transfer):
+                    fail(f"node {tag}: material_transfer must name "
+                         "start -> end with the material state at "
+                         "each step (e.g. 'pump press -> clear gel "
+                         "blob on pad face -> pad to dry back'), or "
+                         "be explicit null — end-state-only is not "
+                         "acceptable (2026-12-13 物料行为细则）")
+            image = str(n.get("image") or "").strip()
+            if not image:
+                fail(f"node {tag}: no node image recorded — node "
+                     "stills are generated and gated before "
+                     "image-to-video")
+            image_path = image if os.path.isabs(image) else os.path.join(
+                job_dir, image)
+            if not os.path.isfile(image_path):
+                fail(f"node {tag}: node image not found: {image}")
+            gate = n.get("gate_record") or {}
+            for g in ("anatomy", "commonsense", "gender_identity"):
+                if gate.get(g) not in ("PASS", "N/A"):
+                    fail(f"node {tag}: gate_record.{g} is "
+                         f"{gate.get(g)!r}, must be PASS (N/A only "
+                         "where genuinely not applicable) — a failed "
+                         "node still is regenerated, never animated "
+                         "in the hope motion hides it")
+            if mode == "person" and gate.get("gender_identity") != "PASS":
+                fail(f"node {tag}: person mode gate_record."
+                     "gender_identity must be PASS, not N/A "
+                     "(2026-12-12 性别硬门）")
+            if not gate.get("evidence"):
+                fail(f"node {tag}: gate_record has no evidence frames "
+                     "— node stills are viewed enlarged and the "
+                     "evidence is filed (hand segments at <=0.5s "
+                     "density, 2026-12-13 手部加密帧检）")
 
     dedication = (job.get("dedication") or "").strip()
     dedication_en = (job.get("dedication_en") or "").strip()

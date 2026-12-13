@@ -2,6 +2,13 @@
 
 沉淀自 2026-11-26 起的用户定版与代码/规则改动。每条含：用户决策、代码改动、规则改动、验证证据。锁定参数以 `scripts/production.py` 为准，内容标准以 `EDITORIAL_CONSTITUTION.md` 为准，每日执行口径以 `agent_brief.md` 与 cron `content-studio-daily` 为准。
 
+## 2026-12-13 节点图工作流＋人体结构门＋物料行为＋手部加密帧检补齐全线（用户令：后续视频按此生成）
+
+- **用户决策**：后续视频一律按节点图工作流（效果→痛点→解决方案→CTA 故事版）＋人体结构门（含镜像遮挡、身前/身后分区）＋物料行为细则＋手部帧检 ≤0.5 秒加密生成。核查发现新规此前只部分落盘：宪法/agent_brief/幸福 skill 已有人体结构五项，幸福 skill 有节点图一条（写成可选）、物料与加密仅一句带过；宪法与 brief 缺节点图/物料/加密，QA skill 已有人体五项与加密/物料英文条文但缺节点 manifest 检查，cron `content-studio-daily` 正文全缺新规，caps 无 manifest 校验。
+- **规则改动**：宪法新增「节点图工作流、物料行为与手部加密帧检」章（四节点定义、双模式映射——人物 hook/ordinary≈痛点引入、fall/regret≈痛点深化、transform/help≈解决方案、core≈效果＋CTA，幸福痛点≈遗憾转折、解决方案≈认知反转、效果≈生活变化/金句落点、CTA≈金句＋祝福＋行动；节点规格先行、静图过门才图生视频、末帧→首帧衔接、坏节点单独重做、manifest 字段与回填）；`agent_brief.md` 第 5 步（节点先行）、第 7 步（物料＋加密）、job 字段清单同步；custom skill `aivideo-happiness-mode` 节点条改必选并展开物料/加密全文、主流程第 5/7 步接入；`local-video-prepublish-qa` 新增节点 manifest 检查；两 skill 仓库副本逐字同步；cron `content-studio-daily` 正文同步（标题、事实源、流水线、第 5 步节点工作流、第 7 步人体五项/物料/加密三条），排期仍每日 08:00 Asia/Shanghai、发布纪律不变。
+- **代码改动**：`scripts/caps.py` 新增节点 manifest 硬门——job 日期 ≥2026-12-14 时 `node-manifest.json` 必须存在且四节点 effect/pain/solution/cta 顺序固定，每节点 maps_to/image（文件存在）/image_prompt/video_prompt/anatomy_spec（须含手别＋掌向/拇指＋身前/身后，或明示无手入镜）/material_transfer（起点→终点＋物料状态，或明示 null，缺字段拒跑）/gate_record（anatomy/commonsense/gender_identity PASS 或 N/A、人物模式 gender 必须 PASS、evidence 非空），manifest mode 须与 job 一致；任一不合 exit 1 且不写任何文件。2026-12-14 前 job（含 12-13 人物首日）行为不变。PASS 真伪仍属帧检判断（人体五项/五维/≤0.5 秒加密/物料逐帧核），caps 只拦结构缺失。
+- **验证**：/tmp 合成 job 11 例（基底为 12-13 人物 job 与 12-12 幸福 job 副本，原件未动）——旧日期无 manifest 通过（兼容）、12-15 无 manifest 拒跑零文件、完整 manifest 通过、节点逆序/笼统 anatomy_spec/material_transfer 缺字段/转移只写终态/gate FAIL/无证据帧/人物 gender N/A 七例均 exit 1 零文件、幸福 12-14 完整 manifest（gender N/A）通过。cron 读回核验排期与新规在位；双副本 diff 逐字一致。未发布、未推送，等用户点头。
+
 ## 2026-12-12 性别硬门：性别做成结构化字段＋提示词必带词＋帧检必查项（用户指出「性别也需要区分，当前没有分」后立）
 
 - **用户反馈**：人物故事视频的性别需要区分，当前没有分。核实属实：性别只出现在规则散文（身份一致性一句），job.json 无 subject/gender 字段，四个 fact_pack（Bethany、Birdwell、ten Boom、Damon Chen 预备稿）「性别」出现次数均为 0——正是 Bethany 独臂少女剪影被动图 morph 成写实成年男性、靠发布前帧检才拦下的根源。
