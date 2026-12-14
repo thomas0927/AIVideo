@@ -29,6 +29,14 @@ def check_captions(job):
         fail(f"tags_ig has {len(tags_ig)} tags, max 3")
     if len(tags_dy) > 5:
         fail(f"tags_dy has {len(tags_dy)} tags, max 5")
+    # Fixed Douyin tags (user 2026-12-14): every daily piece carries
+    # #英文 #慢速英语 #故事; remaining <=2 slots are content tags.
+    if str(job.get("date") or "") >= "2026-12-15":
+        have = {str(t).lstrip("#") for t in tags_dy}
+        missing = [t for t in ("英文", "慢速英语", "故事") if t not in have]
+        if missing:
+            fail("tags_dy missing fixed tags " + ",".join("#"+t for t in missing)
+                 + " (2026-12-14 user rule: #英文 #慢速英语 #故事 on every Douyin piece)")
 
     question_zh = (job.get("question_zh") or "").strip()
     question_en = (job.get("question_en") or "").strip()
