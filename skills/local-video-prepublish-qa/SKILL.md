@@ -6,7 +6,7 @@ description: Mechanical pre-publish QA for AI-generated short videos before publ
 # Video pre-publish QA
 
 ## Purpose
-Catch visual, text and voice defects in an AI-generated short video before it is published, by verifying the final render mechanically instead of trusting the pipeline that produced it. Use whenever a generated short video is about to go public (IG Reel, Douyin, or similar), from a scheduled pipeline or an interactive session.
+Catch visual, text and voice defects before an AI-generated short video goes public, verifying the final render instead of trusting the pipeline that produced it.
 
 ## 判定流程
 1. 机械：rubric `probe_final_file`、`aspect_ratio_resize`；测量复用 `pipeline/qa_check.py`，不重造。
@@ -18,10 +18,11 @@ Catch visual, text and voice defects in an AI-generated short video before it is
 7. Record PASS/FAIL per check. Any FAIL blocks publishing: fix, re-render, and re-run this checklist from step 1.
 
 ## rubric 读取与召回纪律
-判据唯一事实源 `data/rubric.jsonl`（id/name/category/criterion/evidence/fail_if/since，criterion 原文逐字）。**禁止整读**，按键取行：`grep '"category": "anatomy"' data/rubric.jsonl`，或 `pipeline/jsonl_query.py query data/rubric.jsonl --where category=anatomy`（tiktok 项目内；多 `--where` AND）。改判定项只改 jsonl 行并记 `data/MIGRATION-2026-12-13.md`。
+判据唯一事实源 `data/rubric.jsonl`（id/name/category/criterion/evidence/fail_if/since/tracks，criterion 原文逐字）。**禁止整读**，按键取行：`grep '"category": "anatomy"' data/rubric.jsonl`，或 `pipeline/jsonl_query.py query data/rubric.jsonl --where category=anatomy`（tiktok 项目内；多 `--where` AND）。改判定项只改 jsonl 行并记 `data/MIGRATION-2026-12-13.md`。
 
-## scorecard 契约
-复用不重造：模板/校准 `pipeline/storyboard/judge.py`（`node_storyboard.py scorecard|judge-calibration|scan-hands`），测量 `pipeline/qa_check.py`。判定项以 `storyboard/constants.py` `SCORECARD_ITEMS` 19 项为准，每项 PASS/FAIL/N/A＋evidence frame 落盘 job 目录；判据在 rubric 同名行，无同名者：label_large_text→`node_manifest_gate`＋`product_in_use`/`cta_product_hold`，person_consistency→`anchor_gate`/`clothing_consistency`/`gender_vs_subject`，physics_visual_laws→physics_1..5，commonsense_gender_identity→`visual_commonsense`＋`gender_vs_subject`，hand_identity_thumb→`anatomy_1_hand_identity_thumb`，mirror_occlusion→`anatomy_5_mirror_occlusion`＋`physics_1_mirror`。
+## scorecard 契约（rubric 单一数据源，2026-12-14 P0）
+判定项唯一数据源 `data/rubric.jsonl`：每行带 `tracks[]`（ad/story_nodialogue/story_true/aivideo），scorecard 模板按 manifest `track` 过滤生成，代码手抄 `SCORECARD_ITEMS` 退役、新增 rubric 行自动进表，禁止手写子集。audio 类 speech/voice 项对无对白轨保留、判 N/A 写明理由不删行。每项 PASS/FAIL/N/A＋evidence frame 落盘 job 目录；模板/校准 `pipeline/storyboard/judge.py`，测量 `pipeline/qa_check.py`。跨段同人/同背景判 `person_consistency`（cast_matrix 脸/发/衣/鞋四格）/`background_consistency`（scene `anchor_elements`）。
+**发布判定门**：publish preflight 查 scorecard 全 PASS＋判定者校准达标（分维度检出 ≥90%），任一 FAIL/未校准不出发布包，送审片与发布片同门。
 
 ## 校准纪律
 判定者未过黄金回归集校准（预注册线/实测：rubric `judge_calibration_evidence`；方法：`qa-judging` step 3b）不得报 PASS；生成者自判 PASS 不作数。
