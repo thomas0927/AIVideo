@@ -23,3 +23,5 @@
 不为了发布而发布。不为了流量而制造情绪。不为了金句而牺牲真实。
 每一条视频，都应该像送给亲密朋友的一份小礼物。
 **Make someone's day a little better.**
+
+**one-shot/六拍适用范围（2026-12-15 澄清）**：一次生成 one_shot（3 参考图+单 brief 时间戳六拍，Emergent/Gemini 实测）与六拍无对白结构是 TikTok 故事轨的生成模式，**不取代本线节点图工作流**——AIVideo 幸福/人物模式仍按四节点+beat 结构、55–110 秒配音字幕走。两线共用的是工具预算硬门（免费额度/报价未核实不生成/LibTV 冻结）与成本+素材一致性双过线判定，见 QA rubric tool_free_limit。

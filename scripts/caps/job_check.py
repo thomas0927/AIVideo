@@ -18,6 +18,12 @@ def check_job(job, job_path):
     if mode not in P.MODES:
         fail(f"mode {mode!r} is not one of {P.MODES} "
              "(absent mode means 'happiness')")
+    # 2026-12-16 user order: from 2026-12-17 Douyin runs person-story
+    # mode every day; happiness line discontinued, no alternation.
+    if str(job.get("date") or "") >= "2026-12-17" and mode != "person":
+        fail(f"mode {mode!r} rejected: jobs dated 2026-12-17+ must be "
+             "mode 'person' (2026-12-16 user order, happiness line "
+             "discontinued)")
     tone = (job.get("voice") or {}).get("tone") or \
         P.EMOTION_TO_TONE.get(job.get("emotion_type", ""), "")
     if tone not in P.TONES:

@@ -1,5 +1,7 @@
 # local-video-prepublish-qa 拆解迁移清单（2026-12-13，P1）
 
+> 本文件是迁移与变更记录，下表是 2026-12-13 的快照（49 行）。现行判据以 `data/rubric.jsonl` 为准（2026-12-16 共 64 行）；表中提到的手抄 `SCORECARD_ITEMS` 已退役，scorecard 由 rubric 按 track 生成。
+
 源：custom-skills/local-video-prepublish-qa/SKILL.md 原版 25806（wc -m）/46 行。切分脚本机械分区，断言：原文去标题非空字符 21623 = 迁移后各去处非空字符 21623，每段原文恰分配一次；rubric criterion 逐字为原文子串。仓库副本原落后一版（缺 step 3c2/3c3/3c4），本次同步以 custom 版为源补齐。
 
 ## 旧节 → 新位置
@@ -72,3 +74,7 @@
 - tiktok PIPELINE.md:82「细则 QA skill step 3b」→ 主 skill 旧节锚点索引 step 3b → qa-judging，不改 PIPELINE 正文。
 - AIVideo agent_brief.md / EDITORIAL_CONSTITUTION.md / scripts/caps.py：grep 无 local-video-prepublish-qa 节名引用（宪法画面常识门/人体结构门为自有正文，非引用本 skill 节名）；CHANGELOG.md 仅历史记录提及路径，不改。
 - cron/brief 正文口径未改动。
+
+## 2026-12-16 判定项变更
+- `emotion_arc` 扩展到 ad 轨并改判交付情绪（低点/转折/峰值各 0–10 分），不再只看脚本声明。
+- 新增 `action_realism`、`facial_expression_change` 两行（ad/story_nodialogue/story_true），各带 0–10 分与证据帧要求。起因：2026-12-15 软广 D 版盲判以六拍完整报内容面 PASS，用户评约 60 分（情绪没上来、扔瓶不真实、表情变化不够）。

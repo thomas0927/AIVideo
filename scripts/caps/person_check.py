@@ -4,6 +4,7 @@ import os
 import re
 
 from .common import fail
+from .story_v2 import check_story_v2
 import production as P
 
 
@@ -12,6 +13,15 @@ def check_person(job, beats, regret_zh, regret_en, core_zh, core_en,
     # Hero's-journey structure gate (2026-12-11): beat roles make
     # the acts mechanically checkable. Whether each act is well
     # written remains editorial judgment (QC regret gate).
+    if job.get("story_structure") == "v2_20261216":
+        check_story_v2(job, beats, regret_zh, regret_en,
+                       core_zh, core_en)
+    else:
+        _check_hero(job, beats, regret_zh, regret_en, core_zh, core_en)
+    _check_gender(job, beats, fp_path, job_dir)
+
+
+def _check_hero(job, beats, regret_zh, regret_en, core_zh, core_en):
     def beat_roles(b):
         r = b.get("role")
         if isinstance(r, str):
@@ -54,6 +64,7 @@ def check_person(job, beats, regret_zh, regret_en, core_zh, core_en,
         fail("person mode: core_line_zh/en must sit inside a "
              "core-role beat")
 
+def _check_gender(job, beats, fp_path, job_dir):
     # Gender hard gate (2026-12-12): subject identity is written
     # down before generation, carried in every visual prompt, and
     # frame-checked before publish — prose rules alone let the

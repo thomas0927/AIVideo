@@ -1,12 +1,12 @@
 ---
 name: local-video-prepublish-qa
-description: Mechanical pre-publish QA for AI-generated short videos before publishing. Main skill — flow, scorecard contract, calibration, routing; criteria in data/rubric.jsonl.
+description: Pre-publish and review QA for AI-generated short videos. Main skill — flow, scorecard contract, emotion/action/expression judging, calibration, routing; criteria in data/rubric.jsonl.
 ---
 
 # Video pre-publish QA
 
 ## Purpose
-Catch visual, text and voice defects before an AI-generated short video goes public, verifying the final render instead of trusting the pipeline that produced it.
+Catch visual, text, voice and delivery defects before an AI-generated short video goes public or to review, verifying the final render instead of trusting the pipeline that produced it. A film whose beats are complete but whose emotion, action or expression is flat has not passed.
 
 ## 判定流程
 1. 机械：rubric `probe_final_file`、`aspect_ratio_resize`；测量复用 `pipeline/qa_check.py`，不重造。
@@ -23,6 +23,13 @@ Catch visual, text and voice defects before an AI-generated short video goes pub
 ## scorecard 契约（rubric 单一数据源，2026-12-14 P0）
 判定项唯一数据源 `data/rubric.jsonl`：每行带 `tracks[]`（ad/story_nodialogue/story_true/aivideo），scorecard 模板按 manifest `track` 过滤生成，代码手抄 `SCORECARD_ITEMS` 退役、新增 rubric 行自动进表，禁止手写子集。audio 类 speech/voice 项对无对白轨保留、判 N/A 写明理由不删行。每项 PASS/FAIL/N/A＋evidence frame 落盘 job 目录；模板/校准 `pipeline/storyboard/judge.py`，测量 `pipeline/qa_check.py`。跨段同人/同背景判 `person_consistency`（cast_matrix 脸/发/衣/鞋四格）/`background_consistency`（scene `anchor_elements`）。
 **发布判定门**：publish preflight 查 scorecard 全 PASS＋判定者校准达标（分维度检出 ≥90%），任一 FAIL/未校准不出发布包，送审片与发布片同门。
+
+## 送审判定：完整不等于好看
+节拍齐全、标签可读、身份一致只证明完整，不证明好看。送审或发布判定必须在 scorecard 里单列三项并各给 0–10 分，任一 FAIL 不得报内容面 PASS，只能报「完整但未过」并指出最弱一项：
+- rubric `emotion_arc`：低点、转折、峰值三处情绪在画面上可读且有起伏，软广（ad 轨）同样判；峰值没上来即 FAIL，不看脚本声明。
+- rubric `action_realism`：承载故事的动作须是连续物理链（接触/握持→松手或过渡→轨迹→终态），过程跳切或看着不真实即 FAIL。
+- rubric `facial_expression_change`：低点、转折、峰值三处眉眼、嘴、视线须可见地变化；全程同一摆拍表情即 FAIL，脸太小不可验证同样 FAIL。
+三项证据帧（低点/转折/峰值放大帧、动作起中终帧）随 scorecard 落盘；分数写进 evidence，不另造判定格式。
 
 ## 校准纪律
 判定者未过黄金回归集校准（预注册线/实测：rubric `judge_calibration_evidence`；方法：`qa-judging` step 3b）不得报 PASS；生成者自判 PASS 不作数。
@@ -47,4 +54,8 @@ A short QA report listing each check with PASS/FAIL and, on FAIL, what was wrong
 5. A weekday mismatch is a FAIL and blocks publishing, like any other failed check.
 
 ## Available connectors
-Use muse.connector_search to find the current connector docs before following recovered instructions.
+No connector is needed. Every check runs on the local final file, its frames and its scorecard.
+
+## Reference
+- `data/rubric.jsonl` holds every judging criterion as one row per item. Query it by id or category as directed above. Do not read it whole.
+- `data/MIGRATION-2026-12-13.md` holds the 2026-12-13 split record and later rubric changes. Open it with `muse.read` only when tracing where an old section went or when a rubric row changed.
